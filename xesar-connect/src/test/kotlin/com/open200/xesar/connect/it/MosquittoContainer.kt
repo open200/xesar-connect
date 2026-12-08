@@ -12,9 +12,14 @@ object MosquittoContainer {
     const val TOKEN =
         "JDJhJDEwJDFSNEljZ2FaRUNXUXBTQ25XN05KbE9qRzFHQ1VjMzkvWTBVcFpZb1M4Vmt0dnJYZ0tJVFBx"
 
-    fun container() =
+    /**
+     * @param fixedHostPort binds the broker to this host port, so that it keeps its address when
+     *   the container is restarted (e.g. to test reconnects)
+     */
+    fun container(fixedHostPort: Int? = null) =
         GenericContainer<Nothing>("eclipse-mosquitto:2.0").apply {
             withExposedPorts(1883)
+            fixedHostPort?.let { setPortBindings(listOf("$it:1883")) }
             withCopyToContainer(
                 MountableFile.forClasspathResource("mosquitto.conf"),
                 "mosquitto/config/mosquitto.conf",

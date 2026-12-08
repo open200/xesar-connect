@@ -30,7 +30,8 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
 
     private val subscribedTopics = CopyOnWriteArraySet<String>()
     private val listeners = CopyOnWriteArrayList<Listener>()
-    private val connectionChannel = Channel<ConnectionEvent>()
+    // conflated, so that a disconnect is not lost while nobody is waiting in delay()
+    private val connectionChannel = Channel<ConnectionEvent>(Channel.CONFLATED)
     private val coroutineScopeForSendCommand =
         CoroutineScope(config.dispatcherForCommandsAndCleanUp)
     private val coroutineScopeForCleanUp = CoroutineScope(config.dispatcherForCommandsAndCleanUp)
@@ -61,9 +62,18 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
         client.onMessage = { topic, message ->
             // call all listeners on the topic
             val decodedMessage = message.decodeToString()
-            listeners
-                .filter { it.filter.filter(topic, decodedMessage) }
-                .forEach { it.messageHandler.handle(MessageHandler.Message(topic, decodedMessage)) }
+            listeners.forEach { listener ->
+                // a failing listener must neither affect the other listeners nor the connection
+                try {
+                    if (listener.filter.filter(topic, decodedMessage)) {
+                        listener.messageHandler.handle(
+                            MessageHandler.Message(topic, decodedMessage)
+                        )
+                    }
+                } catch (e: Exception) {
+                    logger.error(e) { "Listener for topic $topic failed" }
+                }
+            }
         }
     }
 
@@ -888,25 +898,38 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
      * This clean up function does the following:
      * 1. Regardless of whether the connection channel is closed or not cancel/clean up all
      *    underlying coroutines (close listener, complete deferred) which are still active.
-     * 2. If the [Config.logoutOnClose] configuration is set to true and a token was used for login,
-     *    perform a logout operation and close the mqtt client to disconnect from the MQTT broker.
-     * 3. Cancel and clean up all underlying coroutines (close listener, complete deferred).
+     * 2. If the [Config.logoutOnClose] configuration is set to true, a token is set and the client
+     *    is still connected, perform a logout operation.
+     * 3. Close the mqtt client, which disconnects from the MQTT broker and stops an automatic
+     *    reconnect.
+     * 4. Cancel and clean up all underlying coroutines (close listener, complete deferred).
      */
     suspend fun cleanUp() {
         logger.debug { "clean up" }
-        if (!connectionChannel.isClosedForSend) {
-            // channel (connection to mqtt broker) still open so logout if needed
-            if (config.logoutOnClose && token.isNotEmpty()) {
-                val job =
-                    coroutineScopeForSendCommand.launch {
+        val loggedIn = ::token.isInitialized && token.isNotEmpty()
+        if (
+            config.logoutOnClose &&
+                loggedIn &&
+                !connectionChannel.isClosedForSend &&
+                client.isConnected()
+        ) {
+            val job =
+                coroutineScopeForSendCommand.launch {
+                    try {
                         logoutAsync().await()
                         logger.debug { "logout completed" }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        logger.warn(e) { "logout failed" }
                     }
-                job.join()
-            }
-            if (client.isConnected()) {
-                client.close()
-            }
+                }
+            job.join()
+        }
+        try {
+            client.close()
+        } catch (e: Exception) {
+            logger.warn(e) { "closing the mqtt client failed" }
         }
         logger.debug { "cancel all underlying coroutines which are still active" }
         coroutineScopeForSendCommand.cancel(CancellationException("clean up function was executed"))
@@ -960,9 +983,10 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
             closeUponCoroutineCompletion: Boolean = true,
         ): Deferred<XesarConnect> {
             val deferred = CompletableDeferred<XesarConnect>()
+            var client: XesarMqttClient? = null
 
             try {
-                val client = XesarMqttClient.connectAsync(config).await()
+                client = XesarMqttClient.connectAsync(config).await()
                 val api = XesarConnect(client, config)
 
                 if (closeUponCoroutineCompletion) {
@@ -993,7 +1017,21 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
                 deferred.completeExceptionally(e)
             }
 
+            // a deferred that completed exceptionally counts as cancelled
+            if (deferred.isCancelled) {
+                // the caller gets no XesarConnect instance, so the client can't be closed later
+                client?.closeQuietly()
+            }
+
             return deferred
+        }
+
+        private fun IXesarMqttClient.closeQuietly() {
+            try {
+                close()
+            } catch (e: Exception) {
+                logger.warn(e) { "closing the mqtt client failed" }
+            }
         }
     }
 }
