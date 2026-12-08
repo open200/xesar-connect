@@ -4,6 +4,7 @@ import ch.qos.logback.classic.Level
 import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
+import com.open200.xesar.connect.Config.MqttConnectOptions
 import com.open200.xesar.connect.exception.ConnectionFailedException
 import com.open200.xesar.connect.messages.command.Login
 import com.open200.xesar.connect.messages.command.encodeCommand
@@ -21,18 +22,24 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import io.mockk.verifyOrder
+import java.nio.file.Path
+import java.nio.file.Paths
 import java.util.*
 import kotlinx.coroutines.test.runTest
 import org.eclipse.paho.client.mqttv3.IMqttActionListener
 import org.eclipse.paho.client.mqttv3.IMqttToken
 import org.eclipse.paho.client.mqttv3.MqttAsyncClient
 import org.eclipse.paho.client.mqttv3.MqttCallback
+import org.eclipse.paho.client.mqttv3.MqttCallbackExtended
 import org.eclipse.paho.client.mqttv3.MqttException
 import org.eclipse.paho.client.mqttv3.MqttMessage
 import org.slf4j.LoggerFactory
 
 class XesarMqttClientTest :
     FunSpec({
+        fun resourcePath(resource: String): Path =
+            Paths.get(requireNotNull(this::class.java.getResource(resource)).toURI())
+
         fun mockedPahoClient(): Pair<MqttAsyncClient, CapturingSlot<MqttCallback>> {
             val paho = mockk<MqttAsyncClient>(relaxed = true)
             val callback = slot<MqttCallback>()
@@ -164,6 +171,52 @@ class XesarMqttClientTest :
 
             verify { paho.disconnectForcibly(0, any(), false) }
             closeCalls shouldBe 2
+        }
+
+        test("onReconnect is invoked after an automatic reconnect only") {
+            val (paho, callback) = mockedPahoClient()
+            val client = XesarMqttClient(paho)
+            var reconnects = 0
+            client.onReconnect = { reconnects++ }
+            val extendedCallback = callback.captured as MqttCallbackExtended
+
+            extendedCallback.connectComplete(false, "tcp://broker")
+            extendedCallback.connectComplete(true, "tcp://broker")
+
+            reconnects shouldBe 1
+        }
+
+        test("an exception of the reconnect handler does not reach paho") {
+            val (paho, callback) = mockedPahoClient()
+            val client = XesarMqttClient(paho)
+            client.onReconnect = { throw IllegalStateException("handler failed") }
+
+            shouldNotThrowAny {
+                (callback.captured as MqttCallbackExtended).connectComplete(true, "tcp://broker")
+            }
+        }
+
+        test("the hostname verification of the broker can be enabled") {
+            val certificates =
+                Config.configureFromPaths(
+                    resourcePath("/certificates/paths/ca.pem"),
+                    resourcePath("/certificates/paths/mqtt.pem"),
+                    resourcePath("/certificates/paths/mqtt.key"),
+                )
+            val config =
+                Config(
+                    apiProperties = Config.ApiProperties("host", "1883", UUID.randomUUID()),
+                    mqttCertificates = certificates,
+                )
+
+            XesarMqttClient.buildConnectOptions(config).isHttpsHostnameVerificationEnabled shouldBe
+                false
+            XesarMqttClient.buildConnectOptions(
+                    config.copy(
+                        mqttConnectOptions = MqttConnectOptions(hostnameVerification = true)
+                    )
+                )
+                .isHttpsHostnameVerificationEnabled shouldBe true
         }
 
         test("the payload of the login command is never logged") {
