@@ -5,6 +5,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.spec.tempfile
 import io.kotest.matchers.equals.shouldBeEqual
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
@@ -14,16 +15,15 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.Security
+import java.security.interfaces.RSAPrivateKey
 import java.util.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.testcontainers.shaded.org.bouncycastle.jce.provider.BouncyCastleProvider
 
 class ConfigTest :
     FunSpec({
-        beforeTest { Security.addProvider(BouncyCastleProvider()) }
-
-        afterTest { Security.removeProvider("BC") }
+        // the keys must be decoded without a security provider like BouncyCastle
+        beforeTest { Security.getProvider("BC").shouldBeNull() }
 
         suspend fun copyResourceToTempFile(resourcePath: String): File =
             withContext(Dispatchers.IO) {
@@ -75,7 +75,7 @@ class ConfigTest :
             configZip.mqttCertificates
                 ?.clientKey
                 ?.private
-                .toString()
+                .let { (it as RSAPrivateKey).modulus.toString(16) }
                 .shouldContain(
                     "c037f46b04f345eebab0cd1273d285641fd442311ae365132ef489b9fd3cacf0805d1eecbc190e4e2420f64b6c58e5d5558c08697cac23c2e281d9a0fe72708c9eb4267873989e3f9c3101a5141e5d491ee9a6765498091a5a4d042bb86c8cb"
                 )
@@ -103,8 +103,9 @@ class ConfigTest :
                 ?.toString()
                 ?.shouldBeEqual("604463769523327737375482424106426849567757226886")
 
-            mqttCertificates.clientKey.private
-                .toString()
+            (mqttCertificates.clientKey.private as RSAPrivateKey)
+                .modulus
+                .toString(16)
                 .shouldContain(
                     "c037f46b04f345eebab0cd1273d285641fd442311ae365132ef489b9fd3cacf0805d1eecbc190e4e2420f64b6c58e5d5558c08697cac23c2e281d9a0fe72708c9eb4267873989e3f9c3101a5141e5d491ee9a6765498091a5a4d042bb86c8cb"
                 )
@@ -125,8 +126,9 @@ class ConfigTest :
                 .toString()
                 .shouldBeEqual("604463769523327737375482424106426849567757226886")
 
-            clientKey.private
-                .toString()
+            (clientKey.private as RSAPrivateKey)
+                .modulus
+                .toString(16)
                 .shouldContain(
                     "c037f46b04f345eebab0cd1273d285641fd442311ae365132ef489b9fd3cacf0805d1eecbc190e4e2420f64b6c58e5d5558c08697cac23c2e281d9a0fe72708c9eb4267873989e3f9c3101a5141e5d491ee9a6765498091a5a4d042bb86c8cb"
                 )
@@ -219,5 +221,65 @@ class ConfigTest :
                     it.message.shouldNotContain("secret-invalid-key")
                     it.cause.shouldNotBeNull()
                 }
+        }
+
+        test("should decode a client key in PKCS#8 format") {
+            val pkcs1Key = readResource("/certificates/paths/mqtt.key")
+            val pkcs8Bytes =
+                Config.configureFromPemStrings(
+                        readResource("/certificates/paths/ca.pem"),
+                        readResource("/certificates/paths/mqtt.pem"),
+                        pkcs1Key,
+                    )
+                    .clientKey
+                    .private
+                    .encoded
+            val pkcs8Key =
+                "-----BEGIN PRIVATE KEY-----\n" +
+                    Base64.getMimeEncoder().encodeToString(pkcs8Bytes) +
+                    "\n-----END PRIVATE KEY-----"
+
+            val mqttCertificates =
+                Config.configureFromPemStrings(
+                    caCertificate = readResource("/certificates/paths/ca.pem"),
+                    clientCertificate = readResource("/certificates/paths/mqtt.pem"),
+                    clientKey = pkcs8Key,
+                )
+
+            mqttCertificates.shouldMatchTestCertificates()
+        }
+
+        test("should decode a client key without PEM boundaries") {
+            val base64Key =
+                readResource("/certificates/paths/mqtt.key").lines().filterNot {
+                    it.startsWith("-----")
+                }
+
+            val mqttCertificates =
+                Config.configureFromPemStrings(
+                    caCertificate = readResource("/certificates/paths/ca.pem"),
+                    clientCertificate = readResource("/certificates/paths/mqtt.pem"),
+                    clientKey = base64Key.joinToString("\n"),
+                )
+
+            mqttCertificates.shouldMatchTestCertificates()
+        }
+
+        test("should throw a ParsingException for an unsupported key type") {
+            val ecKey = "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEE\n-----END EC PRIVATE KEY-----"
+
+            shouldThrow<ParsingException> {
+                    Config.configureFromPemStrings(
+                        readResource("/certificates/paths/ca.pem"),
+                        readResource("/certificates/paths/mqtt.pem"),
+                        ecKey,
+                    )
+                }
+                .cause
+                .shouldNotBeNull()
+                .message
+                .shouldBe(
+                    "Unsupported key type 'EC PRIVATE KEY', expected an unencrypted RSA private key"
+                )
         }
     })

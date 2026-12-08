@@ -9,6 +9,7 @@ import com.open200.xesar.connect.messages.decodeError
 import com.open200.xesar.connect.messages.event.*
 import com.open200.xesar.connect.messages.query.*
 import java.util.*
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CopyOnWriteArraySet
 import kotlin.coroutines.coroutineContext
@@ -29,15 +30,39 @@ val logger = KotlinLogging.logger {}
 class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
 
     private val subscribedTopics = CopyOnWriteArraySet<String>()
+    private val subscribedTopicsQos = ConcurrentHashMap<String, Int>()
     private val listeners = CopyOnWriteArrayList<Listener>()
     // conflated, so that a disconnect is not lost while nobody is waiting in delay()
     private val connectionChannel = Channel<ConnectionEvent>(Channel.CONFLATED)
+    private val closed = CompletableDeferred<Unit>()
+    @Volatile private var loggingOut = false
     private val coroutineScopeForSendCommand =
         CoroutineScope(config.dispatcherForCommandsAndCleanUp)
     private val coroutineScopeForCleanUp = CoroutineScope(config.dispatcherForCommandsAndCleanUp)
 
     /** Callback for when the mqtt connection is lost. */
     var onConnectionLost: ((ConnectionFailedException) -> Unit)? = null
+
+    /**
+     * Callback for when the connection was re-established by the automatic reconnect (see
+     * [Config.MqttConnectOptions.isAutomaticReconnect]).
+     *
+     * The token stays valid across reconnects, so no new login is needed. With a clean session (see
+     * [Config.MqttConnectOptions.isCleanSession]) the broker forgets the subscriptions, so all
+     * topics subscribed with [subscribeAsync] are subscribed again before this callback is invoked.
+     * Note that [delay] returns on the first connection loss, use [delayUntilClosed] to keep
+     * waiting during reconnects.
+     */
+    var onReconnect: (() -> Unit)? = null
+
+    /**
+     * Callback for when Xesar logged out the token of this session, e.g. because the user was
+     * logged out in the Xesar UI or the MQTT configuration was requested again. Afterwards, all
+     * commands and queries with this token fail until a new login. Not invoked for a logout
+     * requested with [logoutAsync].
+     */
+    var onLoggedOut: ((Token) -> Unit)? = null
+
     lateinit var token: Token
 
     /**
@@ -55,10 +80,15 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
     init {
         client.onDisconnect = { ex ->
             connectionChannel.trySend(ConnectionEvent.DISCONNECTED)
+            // without an automatic reconnect, a lost connection won't come back
+            if (ex == null || !config.mqttConnectOptions.isAutomaticReconnect) {
+                closed.complete(Unit)
+            }
             if (ex != null) {
                 onConnectionLost?.invoke(ex)
             }
         }
+        client.onReconnect = { handleReconnect() }
         client.onMessage = { topic, message ->
             // call all listeners on the topic
             val decodedMessage = message.decodeToString()
@@ -75,6 +105,54 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
                 }
             }
         }
+        on(TopicFilter(Topics.Event.LOGGED_OUT)) { handleLoggedOut(it.message) }
+    }
+
+    private fun handleReconnect() {
+        connectionChannel.trySend(ConnectionEvent.CONNECTED)
+        coroutineScopeForSendCommand.launch {
+            if (config.mqttConnectOptions.isCleanSession) {
+                subscribedTopics
+                    .groupBy { subscribedTopicsQos[it] ?: 0 }
+                    .forEach { (qos, topics) ->
+                        try {
+                            client.subscribeAsync(topics.toTypedArray(), qos).await()
+                        } catch (e: Exception) {
+                            logger.error(e) { "Subscribing again after reconnect failed" }
+                        }
+                    }
+            }
+            try {
+                onReconnect?.invoke()
+            } catch (e: Exception) {
+                logger.error(e) { "onReconnect callback failed" }
+            }
+        }
+    }
+
+    private fun handleLoggedOut(message: String) {
+        val loggedOutToken = decodeEvent<LoggedOut>(message).event.token
+        if (!loggingOut && ::token.isInitialized && loggedOutToken == token) {
+            logger.warn { "The token of this session was logged out by Xesar" }
+            onLoggedOut?.invoke(loggedOutToken)
+        }
+    }
+
+    /**
+     * Publishes a raw message, e.g. a command that is not (yet) supported by this library.
+     *
+     * @param topic The topic to publish the message to.
+     * @param payload The message, usually JSON.
+     * @param qos The MQTT quality of service (Xesar currently supports QoS 0).
+     * @return A deferred object that resolves to [Unit] when the message is published.
+     */
+    fun publishAsync(topic: String, payload: String, qos: Int = 0): Deferred<Unit> {
+        return client.publishAsync(topic, payload, qos)
+    }
+
+    /** Returns whether the client is currently connected to the MQTT broker. */
+    fun isConnected(): Boolean {
+        return client.isConnected()
     }
 
     /**
@@ -94,6 +172,7 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
     fun subscribeAsync(topics: Topics, qos: Int = 0): Deferred<Unit> {
         return client.subscribeAsync(topics.topics, qos).apply {
             subscribedTopics.addAll(topics.topics)
+            topics.topics.forEach { subscribedTopicsQos[it] = qos }
         }
     }
 
@@ -162,6 +241,7 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
      */
     fun unsubscribeTopics(topics: Topics) {
         subscribedTopics.removeAll(topics.topics.toSet())
+        topics.topics.forEach { subscribedTopicsQos.remove(it) }
         client.unsubscribe(topics)
     }
 
@@ -262,8 +342,14 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
                         }
                     }
                 closeListenerOnCompletion(deferredToken, successfulListener)
-                client.publishAsync(Topics.Command.LOGOUT, encodeCommand(Logout(token))).await()
-                deferredToken.await()
+                // the requested logout must not be reported to onLoggedOut
+                loggingOut = true
+                try {
+                    client.publishAsync(Topics.Command.LOGOUT, encodeCommand(Logout(token))).await()
+                    deferredToken.await()
+                } finally {
+                    loggingOut = false
+                }
             }
         }
 
@@ -870,9 +956,24 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
         }
     }
 
-    /** Breaks out of the delay function. */
+    /**
+     * Suspends the execution of the current coroutine until this connection is closed: by
+     * [breakOutOfDelay], [cleanUp], closing the client or a connection loss without automatic
+     * reconnect (see [Config.MqttConnectOptions.isAutomaticReconnect]).
+     *
+     * Unlike [delay], a connection loss doesn't end the waiting while the client reconnects
+     * automatically.
+     *
+     * @throws CancellationException if the coroutine is canceled while waiting.
+     */
+    suspend fun delayUntilClosed() {
+        closed.await()
+    }
+
+    /** Breaks out of the [delay] and [delayUntilClosed] functions. */
     suspend fun breakOutOfDelay() {
         connectionChannel.trySend(ConnectionEvent.DISCONNECTED)
+        closed.complete(Unit)
     }
 
     /**
@@ -931,6 +1032,7 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
         } catch (e: Exception) {
             logger.warn(e) { "closing the mqtt client failed" }
         }
+        closed.complete(Unit)
         logger.debug { "cancel all underlying coroutines which are still active" }
         coroutineScopeForSendCommand.cancel(CancellationException("clean up function was executed"))
     }
