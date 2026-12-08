@@ -198,10 +198,11 @@ Commit message format:
 ## Key Dependencies
 
 - MQTT: Eclipse Paho (`org.eclipse.paho.client.mqttv3`)
-- Serialization: `kotlinx-serialization` (Ktor JSON)
-- Coroutines: `kotlinx-coroutines-core`
-- Logging: `kotlin-logging`
-    - Consumers must add logback for actual output
+- Kotlin 2.1 (consumers need Kotlin 2.0+)
+- Serialization: `kotlinx-serialization-json`
+- Coroutines: `kotlinx-coroutines-core` (`api` dependency, it's part of the public API)
+- Logging: SLF4J API, with the lazy helpers in `utils/Logging.kt` (`log.debug { "..." }`)
+    - Consumers must add an SLF4J implementation like logback for actual output
 - Security: no extra provider needed, client keys are decoded as PKCS#1 or PKCS#8 with the JDK
 - REST: JDK `HttpClient` for `Config.configureFromRestApi` (no extra HTTP library)
 

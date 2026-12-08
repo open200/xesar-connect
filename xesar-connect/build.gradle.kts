@@ -9,9 +9,9 @@
 
 plugins {
     // Apply the org.jetbrains.kotlin.jvm Plugin to add support for Kotlin.
-    id("org.jetbrains.kotlin.jvm") version "1.9.25"
+    id("org.jetbrains.kotlin.jvm") version "2.1.21"
     id("com.diffplug.spotless") version "7.0.2"
-    kotlin("plugin.serialization") version "1.9.25"
+    kotlin("plugin.serialization") version "2.1.21"
     id("com.adarshr.test-logger") version "4.0.0"
 
     // Apply the java-library plugin for API and implementation separation.
@@ -25,9 +25,9 @@ repositories {
     mavenCentral()
 }
 
-val ktorVersion: String = "2.3.13"
-val kotlinxVersion: String = "1.7.3"
-val kotlinLoggingVersion: String = "3.0.5"
+val kotlinxVersion: String = "1.10.2"
+val kotlinxSerializationVersion: String = "1.8.1"
+val slf4jVersion: String = "2.0.17"
 val kotestVersion: String = "5.9.1"
 val logbackVersion: String = "1.5.17"
 val pahoVersion: String = "1.2.5"
@@ -37,10 +37,10 @@ val testcontainersVersion: String = "2.0.2"
 
 dependencies {
     implementation("org.eclipse.paho:org.eclipse.paho.client.mqttv3:$pahoVersion")
-    implementation("io.github.microutils:kotlin-logging:$kotlinLoggingVersion")
-    implementation("io.ktor:ktor-serialization-kotlinx:$ktorVersion")
-    implementation("io.ktor:ktor-serialization-kotlinx-json:$ktorVersion")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:$kotlinxVersion")
+    implementation("org.slf4j:slf4j-api:$slf4jVersion")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$kotlinxSerializationVersion")
+    // Deferred and Flow are part of the public API
+    api("org.jetbrains.kotlinx:kotlinx-coroutines-core:$kotlinxVersion")
 
     testImplementation(kotlin("test"))
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:$kotlinxVersion")

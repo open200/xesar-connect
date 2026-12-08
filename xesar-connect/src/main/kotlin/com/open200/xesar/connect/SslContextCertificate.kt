@@ -1,5 +1,6 @@
 package com.open200.xesar.connect
 
+import com.open200.xesar.connect.utils.debug
 import java.security.KeyStore
 import java.util.*
 import javax.net.ssl.KeyManagerFactory

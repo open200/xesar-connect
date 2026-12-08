@@ -24,12 +24,7 @@ dependencies {
 }
 ```
 
-### Java security provider
+### Kotlin version
 
-A library to add a Java security provide like `bouncycastle`
-
-```kotlin
-dependencies {
-    implementation("org.bouncycastle:bcprov-jdk18on")
-}
-```
+Xesar-Connect is built with Kotlin 2.1 and depends on `kotlinx-coroutines-core` 1.10, so your project
+needs Kotlin 2.0 or newer. No additional Java security provider (e.g. BouncyCastle) is needed.

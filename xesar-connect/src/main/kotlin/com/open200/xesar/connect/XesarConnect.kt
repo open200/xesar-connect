@@ -8,6 +8,10 @@ import com.open200.xesar.connect.messages.command.*
 import com.open200.xesar.connect.messages.decodeError
 import com.open200.xesar.connect.messages.event.*
 import com.open200.xesar.connect.messages.query.*
+import com.open200.xesar.connect.utils.debug
+import com.open200.xesar.connect.utils.error
+import com.open200.xesar.connect.utils.info
+import com.open200.xesar.connect.utils.warn
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -18,9 +22,11 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import mu.KotlinLogging
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
 
-val logger = KotlinLogging.logger {}
+@PublishedApi
+internal val logger: Logger = LoggerFactory.getLogger("com.open200.xesar.connect.XesarConnect")
 
 /**
  * Xesar Highlevel API

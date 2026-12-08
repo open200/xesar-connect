@@ -8,7 +8,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import mu.KotlinLogging
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
 
 /**
  * Represents a wrapper class containing the resulting event of a command with the corresponding
@@ -27,7 +28,9 @@ val jsonFormat = Json {
     encodeDefaults = true
     ignoreUnknownKeys = true
 }
-val logger = KotlinLogging.logger {}
+@PublishedApi
+internal val logger: Logger =
+    LoggerFactory.getLogger("com.open200.xesar.connect.messages.event.ApiEvent")
 
 /**
  * Marker interface for an event. Implementing this interface indicates that a class is an event.
