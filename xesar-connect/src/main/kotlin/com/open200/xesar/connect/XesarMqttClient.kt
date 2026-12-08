@@ -32,8 +32,15 @@ class XesarMqttClient(private val client: MqttAsyncClient) : IXesarMqttClient {
                 }
 
                 override fun messageArrived(topic: String?, message: MqttMessage?) {
-                    log.debug { "Message arrived: ${message?.payload?.decodeToString()}" }
-                    onMessage(topic ?: "", message?.payload ?: ByteArray(0))
+                    log.debug { "Message arrived on topic: $topic" }
+                    log.trace { "Message payload: ${message?.payload?.decodeToString()}" }
+                    // Paho closes the connection if this callback throws, so never let an
+                    // exception of a message handler escape.
+                    try {
+                        onMessage(topic ?: "", message?.payload ?: ByteArray(0))
+                    } catch (e: Exception) {
+                        log.error(e) { "Handling of message on topic $topic failed" }
+                    }
                 }
 
                 override fun deliveryComplete(token: IMqttDeliveryToken?) {
@@ -98,26 +105,34 @@ class XesarMqttClient(private val client: MqttAsyncClient) : IXesarMqttClient {
     override fun publishAsync(topic: String, message: String, qos: Int): Deferred<Unit> {
         val deferredResult = CompletableDeferred<Unit>()
 
-        log.debug { "Publishing message to topic: $topic, qos $qos, message: $message" }
+        log.debug { "Publishing message to topic: $topic, qos $qos" }
+        if (topic != Topics.Command.LOGIN) {
+            // the login command contains the password, so its payload is never logged
+            log.trace { "Message payload: $message" }
+        }
 
-        client.publish(
-            topic,
-            message.encodeToByteArray(),
-            qos,
-            false,
-            null,
-            object : IMqttActionListener {
-                override fun onSuccess(asyncActionToken: IMqttToken?) {
-                    deferredResult.complete(Unit)
-                }
+        try {
+            client.publish(
+                topic,
+                message.encodeToByteArray(),
+                qos,
+                false,
+                null,
+                object : IMqttActionListener {
+                    override fun onSuccess(asyncActionToken: IMqttToken?) {
+                        deferredResult.complete(Unit)
+                    }
 
-                override fun onFailure(asyncActionToken: IMqttToken?, exception: Throwable?) {
-                    exception
-                        ?.let { ConnectionFailedException("Publishing failed", it) }
-                        ?.let { deferredResult.completeExceptionally(it) }
-                }
-            },
-        )
+                    override fun onFailure(asyncActionToken: IMqttToken?, exception: Throwable?) {
+                        deferredResult.completeExceptionally(
+                            connectionFailedException("Publishing failed", exception)
+                        )
+                    }
+                },
+            )
+        } catch (e: MqttException) {
+            deferredResult.completeExceptionally(ConnectionFailedException("Publishing failed", e))
+        }
 
         return deferredResult
     }
@@ -144,11 +159,8 @@ class XesarMqttClient(private val client: MqttAsyncClient) : IXesarMqttClient {
                 }
 
                 override fun onFailure(asyncActionToken: IMqttToken?, exception: Throwable?) {
-                    if (exception != null) {
-                        throw ConnectionFailedException("Disconnect failed", exception)
-                    } else {
-                        throw ConnectionFailedException("Disconnect failed")
-                    }
+                    // runs on a Paho thread, throwing here would not reach any caller
+                    log.warn(exception) { "Disconnect failed" }
                 }
             }
     }
@@ -157,9 +169,51 @@ class XesarMqttClient(private val client: MqttAsyncClient) : IXesarMqttClient {
         return client.isConnected
     }
 
-    /** Closes the MQTT client by disconnecting from the broker. */
+    /**
+     * Closes the MQTT client: disconnects from the broker if connected and releases the client.
+     *
+     * A closed client stops an automatic reconnect that may be in progress and can't be used again.
+     * Calling this function on an already disconnected or closed client is safe.
+     */
     override fun close() {
-        disconnect()
+        log.debug { "Closing MQTT client" }
+        if (client.isConnected) {
+            try {
+                // asynchronous: if the disconnect is still running, paho closes the client as
+                // soon as it is done (close pending), so close() doesn't block
+                client.disconnect(QUIESCE_TIMEOUT_MS)
+            } catch (e: MqttException) {
+                log.debug(e) { "Disconnect before close failed" }
+            }
+        }
+        try {
+            closeClient()
+        } catch (e: MqttException) {
+            if (e.reasonCode == MqttException.REASON_CODE_CONNECT_IN_PROGRESS.toInt()) {
+                // an automatic reconnect is running, abort it so that the client can be closed
+                try {
+                    client.disconnectForcibly(0, DISCONNECT_TIMEOUT_MS, false)
+                    closeClient()
+                } catch (retryException: MqttException) {
+                    log.warn(retryException) { "Closing MQTT client failed" }
+                }
+            } else {
+                log.warn(e) { "Closing MQTT client failed" }
+            }
+        }
+        onDisconnect(null)
+    }
+
+    private fun closeClient() {
+        try {
+            client.close(true)
+        } catch (e: MqttException) {
+            if (e.reasonCode == MqttException.REASON_CODE_CLIENT_CLOSED.toInt()) {
+                log.debug { "MQTT client already closed" }
+            } else {
+                throw e
+            }
+        }
     }
 
     override fun getClientId(): String {
@@ -212,23 +266,28 @@ class XesarMqttClient(private val client: MqttAsyncClient) : IXesarMqttClient {
                     }
 
                     override fun onFailure(asyncActionToken: IMqttToken?, exception: Throwable?) {
-                        exception
-                            ?.let {
-                                ConnectionFailedException("Could not connect to MQTT Instance", it)
-                            }
-                            ?.let { deferredResult.completeExceptionally(it) }
+                        log.error(exception) { "Connection failed" }
+                        deferredResult.completeExceptionally(
+                            connectionFailedException(
+                                "Could not connect to MQTT Instance",
+                                exception,
+                            )
+                        )
                     }
                 },
             )
 
-            deferredResult.invokeOnCompletion {
-                if (deferredResult.isCancelled) {
-                    log.error("Connection failed")
-                    it?.let { ConnectionFailedException("Could not connect to MQTT Instance", it) }
-                }
-            }
-
             return deferredResult
         }
+
+        private const val QUIESCE_TIMEOUT_MS = 1000L
+        private const val DISCONNECT_TIMEOUT_MS = 5000L
+
+        private fun connectionFailedException(
+            message: String,
+            cause: Throwable?,
+        ): ConnectionFailedException =
+            cause?.let { ConnectionFailedException(message, it) }
+                ?: ConnectionFailedException(message)
     }
 }
