@@ -85,7 +85,11 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
                 closed.complete(Unit)
             }
             if (ex != null) {
-                onConnectionLost?.invoke(ex)
+                try {
+                    onConnectionLost?.invoke(ex)
+                } catch (e: Exception) {
+                    logger.error(e) { "onConnectionLost callback failed" }
+                }
             }
         }
         client.onReconnect = { handleReconnect() }

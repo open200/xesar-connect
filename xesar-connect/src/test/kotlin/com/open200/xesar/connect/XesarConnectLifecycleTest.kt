@@ -242,6 +242,18 @@ class XesarConnectLifecycleTest :
             }
         }
 
+        test("a failing onConnectionLost callback does not reach paho") {
+            runTest {
+                val fixture = Fixture(this, automaticReconnect = false)
+                fixture.api.onConnectionLost = { throw IllegalStateException("callback failed") }
+
+                shouldNotThrowAny { fixture.loseConnection() }
+
+                // the connection state was updated before the callback was invoked
+                shouldNotThrowAny { withTimeout(1000) { fixture.api.delayUntilClosed() } }
+            }
+        }
+
         test("delayUntilClosed returns on a connection loss without automatic reconnect") {
             runTest {
                 val fixture = Fixture(this, automaticReconnect = false)

@@ -173,6 +173,18 @@ class XesarMqttClientTest :
             closeCalls shouldBe 2
         }
 
+        test("an exception of the disconnect handler does not reach paho") {
+            val (paho, callback) = mockedPahoClient()
+            val client = XesarMqttClient(paho)
+            client.onDisconnect = { throw IllegalStateException("handler failed") }
+
+            shouldNotThrowAny {
+                callback.captured.connectionLost(
+                    MqttException(MqttException.REASON_CODE_CONNECTION_LOST.toInt())
+                )
+            }
+        }
+
         test("onReconnect is invoked after an automatic reconnect only") {
             val (paho, callback) = mockedPahoClient()
             val client = XesarMqttClient(paho)

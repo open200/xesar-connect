@@ -1,5 +1,6 @@
 package com.open200.xesar.connect.it
 
+import com.open200.xesar.connect.XesarConnect
 import com.open200.xesar.connect.XesarMqttClient
 import io.kotest.common.runBlocking
 import io.kotest.core.spec.style.FunSpec
@@ -32,6 +33,32 @@ class MqttCloseStopsReconnectTest :
                 val client = XesarMqttClient.connectAsync(config).await()
                 try {
                     client.restartBrokerAfterConnectionLoss()
+
+                    withTimeout(15000) {
+                        while (!client.isConnected()) {
+                            delay(100)
+                        }
+                    }
+                } finally {
+                    client.close()
+                }
+            }
+        }
+
+        test("a failing onConnectionLost callback does not prevent the automatic reconnect") {
+            runBlocking {
+                val client = XesarMqttClient.connectAsync(config).await()
+                try {
+                    val connectionLost = CompletableDeferred<Unit>()
+                    val api = XesarConnect(client, config)
+                    api.onConnectionLost = {
+                        connectionLost.complete(Unit)
+                        throw IllegalStateException("callback failed")
+                    }
+
+                    container.stop()
+                    withTimeout(5000) { connectionLost.await() }
+                    container.start()
 
                     withTimeout(15000) {
                         while (!client.isConnected()) {

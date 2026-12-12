@@ -40,7 +40,13 @@ class XesarMqttClient(private val client: MqttAsyncClient) : IXesarMqttClient {
                     val exception =
                         cause?.let { ConnectionFailedException("lost connection", it) }
                             ?: ConnectionFailedException("lost connection")
-                    onDisconnect(exception)
+                    // Paho calls its internal reconnect callback in the same try block after
+                    // this one, so an exception here would prevent the automatic reconnect.
+                    try {
+                        onDisconnect(exception)
+                    } catch (e: Exception) {
+                        log.error(e) { "Handling of the lost connection failed" }
+                    }
                 }
 
                 override fun messageArrived(topic: String?, message: MqttMessage?) {
