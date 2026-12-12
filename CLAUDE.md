@@ -42,6 +42,8 @@ When making changes:
 
 ## Build & Test Commands
 
+Builds need JDK 25 (`mise.toml`, run `mise install`); the library targets Java 17.
+
 ```bash
 ./gradlew build
 ./gradlew test
