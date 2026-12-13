@@ -6,7 +6,6 @@ import com.open200.xesar.connect.logger
 import com.open200.xesar.connect.utils.error
 import com.open200.xesar.connect.utils.info
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.extensions.testcontainers.perProject
 import io.kotest.matchers.shouldBe
 import java.util.*
 
@@ -15,7 +14,7 @@ class SubscribedTopicsTest :
         {
             val container = MosquittoContainer.container()
             val config = MosquittoContainer.config(container)
-            listener(container.perProject())
+            afterSpec { container.stop() }
 
             test("subscribeAsync should add the new topic to the subscribed topics") {
                 val client = XesarConnect.connectAndLoginAsync(config).await()

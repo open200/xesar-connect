@@ -8,7 +8,6 @@ import com.open200.xesar.connect.it.MosquittoContainer
 import com.open200.xesar.connect.messages.EntityMetadata
 import com.open200.xesar.connect.messages.event.*
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.extensions.testcontainers.perProject
 import io.kotest.matchers.equals.shouldBeEqual
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
@@ -20,7 +19,7 @@ class EventMetadataDefinitionsUpdatedTest :
         {
             val container = MosquittoContainer.container()
             val config = MosquittoContainer.config(container)
-            listener(container.perProject())
+            afterSpec { container.stop() }
 
             val entityId = UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd")
             val metadataId = UUID.fromString("a4b319e0-1281-40ae-89d7-5c541d77a757")

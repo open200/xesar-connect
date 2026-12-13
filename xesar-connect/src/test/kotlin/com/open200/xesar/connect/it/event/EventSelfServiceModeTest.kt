@@ -7,7 +7,6 @@ import com.open200.xesar.connect.filters.TopicFilter
 import com.open200.xesar.connect.it.MosquittoContainer
 import com.open200.xesar.connect.messages.event.*
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.extensions.testcontainers.perProject
 import io.kotest.matchers.equals.shouldBeEqual
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -20,7 +19,7 @@ class EventSelfServiceModeTest :
         {
             val container = MosquittoContainer.container()
             val config = MosquittoContainer.config(container)
-            listener(container.perProject())
+            afterSpec { container.stop() }
 
             test("should receive SmartphoneLocked event") {
                 withTimeout(5000) {

@@ -9,7 +9,6 @@ import com.open200.xesar.connect.messages.event.ApiEvent
 import com.open200.xesar.connect.messages.event.MobileRegistrationStateUpdated
 import com.open200.xesar.connect.messages.event.encodeEvent
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.extensions.testcontainers.perProject
 import io.kotest.matchers.equals.shouldBeEqual
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
@@ -21,7 +20,7 @@ class EventMobileRegistrationStateUpdatedTest :
         {
             val container = MosquittoContainer.container()
             val config = MosquittoContainer.config(container)
-            listener(container.perProject())
+            afterSpec { container.stop() }
 
             test("should receive MobileRegistrationStateUpdated event") {
                 withTimeout(5000) {
