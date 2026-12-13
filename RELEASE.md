@@ -51,6 +51,8 @@ Remove the `-SNAPSHOT` suffix to set the release version:
 version=2.2.0
 ```
 
+Update the README.md with the new to be released version (e.g. 2.2.0) in the installation instructions.
+
 ### 2. Run Tests and Build the Artifact
 
 ```bash
