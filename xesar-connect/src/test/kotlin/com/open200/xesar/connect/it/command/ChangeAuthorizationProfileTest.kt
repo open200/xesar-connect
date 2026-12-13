@@ -6,22 +6,21 @@ import com.open200.xesar.connect.XesarMqttClient
 import com.open200.xesar.connect.extension.changeAuthorizationProfileAsync
 import com.open200.xesar.connect.it.MosquittoContainer
 import com.open200.xesar.connect.messages.event.*
-import io.kotest.common.runBlocking
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.extensions.testcontainers.perProject
 import io.kotest.matchers.equals.shouldBeEqual
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import java.util.*
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 class ChangeAuthorizationProfileTest :
     FunSpec(
         {
             val container = MosquittoContainer.container()
             val config = MosquittoContainer.config(container)
-            listener(container.perProject())
+            afterSpec { container.stop() }
 
             test("change authorization profile returning all events") {
                 coEvery { config.uuidGenerator.generateId() }

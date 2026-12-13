@@ -5,7 +5,6 @@ import com.open200.xesar.connect.XesarConnect
 import com.open200.xesar.connect.XesarMqttClient
 import com.open200.xesar.connect.filters.AllTopicsFilter
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.extensions.testcontainers.perProject
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.mockk.coEvery
 import java.util.*
@@ -16,7 +15,7 @@ class DelayUntilCloseTest :
         {
             val container = MosquittoContainer.container()
             val config = MosquittoContainer.config(container)
-            listener(container.perProject())
+            afterSpec { container.stop() }
 
             test("test the delayUntilClose method") {
                 val waitingForMessage = CompletableDeferred<Unit>()

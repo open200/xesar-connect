@@ -10,21 +10,20 @@ import com.open200.xesar.connect.messages.query.*
 import com.open200.xesar.connect.messages.query.Calendar
 import com.open200.xesar.connect.util.QueryTestHelper
 import com.open200.xesar.connect.util.fixture.CalendarFixture
-import io.kotest.common.runBlocking
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.extensions.testcontainers.perProject
 import io.kotest.matchers.equals.shouldBeEqual
 import io.mockk.coEvery
 import java.util.*
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 class QueryCalendarTest :
     FunSpec(
         {
             val container = MosquittoContainer.container()
             val config = MosquittoContainer.config(container)
-            listener(container.perProject())
+            afterSpec { container.stop() }
 
             test("queryCalendarList without params") {
                 val requestId = UUID.fromString("00000000-1281-40ae-89d7-5c541d77a757")

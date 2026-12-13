@@ -30,11 +30,10 @@ repositories {
 val kotlinxVersion: String = "1.11.0"
 val kotlinxSerializationVersion: String = "1.13.0"
 val slf4jVersion: String = "2.0.20"
-val kotestVersion: String = "5.9.1"
+val kotestVersion: String = "6.2.7"
 val logbackVersion: String = "1.5.38"
 val pahoVersion: String = "1.2.5"
 val mockkVersion: String = "1.14.13"
-val kotestTestcontainersVersion: String = "2.0.2"
 val testcontainersVersion: String = "2.0.5"
 
 dependencies {
@@ -52,9 +51,7 @@ dependencies {
     testImplementation("io.kotest:kotest-property:$kotestVersion")
     testImplementation("ch.qos.logback:logback-classic:$logbackVersion")
     testImplementation("io.mockk:mockk:$mockkVersion")
-    testImplementation(
-        "io.kotest.extensions:kotest-extensions-testcontainers:$kotestTestcontainersVersion"
-    )
+    testImplementation("io.kotest:kotest-extensions-testcontainers:$kotestVersion")
     testImplementation("org.testcontainers:testcontainers:$testcontainersVersion")
 }
 

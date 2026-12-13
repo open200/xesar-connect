@@ -7,7 +7,6 @@ import com.open200.xesar.connect.messages.query.QueryList
 import com.open200.xesar.connect.messages.query.encodeQueryList
 import com.open200.xesar.connect.util.fixture.PersonFixture
 import io.kotest.core.spec.style.FunSpec
-import io.kotest.extensions.testcontainers.perProject
 import io.kotest.matchers.equals.shouldBeEqual
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
@@ -20,7 +19,7 @@ class QueryStreamTest :
         {
             val container = MosquittoContainer.container()
             val config = MosquittoContainer.config(container)
-            listener(container.perProject())
+            afterSpec { container.stop() }
 
             test("queryPersonStream test with offset = 0, pagelimit = 2") {
                 coEvery { config.uuidGenerator.generateId() }
