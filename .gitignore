@@ -7,3 +7,6 @@ build
 .idea
 
 /xesar-connect/src/test/kotlin/realsystem/
+
+# macOS Finder metadata
+.DS_Store
