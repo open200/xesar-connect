@@ -12,5 +12,5 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class AuthorizationProfileChanged(
-    val id: @Serializable(with = UUIDSerializer::class) UUID? = null
+    val id: @Serializable(with = UUIDSerializer::class) UUID? = null,
 ) : Event

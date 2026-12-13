@@ -146,7 +146,7 @@ data class Config(
                 )
 
             logger.debug(
-                "ApiProperties for host: ${apiProperties.hostname} on port: ${apiProperties.port} loaded."
+                "ApiProperties for host: ${apiProperties.hostname} on port: ${apiProperties.port} loaded.",
             )
 
             return Config(
@@ -420,12 +420,12 @@ data class Config(
                             keyFactory.generatePrivate(PKCS8EncodedKeySpec(keyBytes))
                         } catch (e: InvalidKeySpecException) {
                             keyFactory.generatePrivate(
-                                PKCS8EncodedKeySpec(wrapPkcs1InPkcs8(keyBytes))
+                                PKCS8EncodedKeySpec(wrapPkcs1InPkcs8(keyBytes)),
                             )
                         }
                     else ->
                         throw ParsingException(
-                            "Unsupported key type '$type', expected an unencrypted RSA private key"
+                            "Unsupported key type '$type', expected an unencrypted RSA private key",
                         )
                 }
 

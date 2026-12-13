@@ -103,7 +103,7 @@ class MockedXesarConnect(
     fun publishedPayload(topic: String): String =
         published.lastOrNull { it.first == topic }?.second
             ?: fail(
-                "nothing published on topic $topic, published topics: ${published.map { it.first }}"
+                "nothing published on topic $topic, published topics: ${published.map { it.first }}",
             )
 
     companion object {

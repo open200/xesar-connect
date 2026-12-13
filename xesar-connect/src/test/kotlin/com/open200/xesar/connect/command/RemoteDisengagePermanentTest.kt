@@ -13,38 +13,40 @@ import java.util.*
 import kotlinx.coroutines.test.runTest
 
 class RemoteDisengagePermanentTest :
-    FunSpec({
-        test("remote disengage permanent with success") {
-            runTest {
-                val harness = MockedXesarConnect(this)
-                harness.respondTo(Topics.Command.REMOTE_DISENGAGE_PERMANENT) {
-                    val apiEvent =
-                        ApiEvent(
-                            UUID.fromString("00000000-1281-40ae-89d7-5c541d77a757"),
-                            RemoteDisengagePerformed("ok"),
-                        )
+    FunSpec(
+        {
+            test("remote disengage permanent with success") {
+                runTest {
+                    val harness = MockedXesarConnect(this)
+                    harness.respondTo(Topics.Command.REMOTE_DISENGAGE_PERMANENT) {
+                        val apiEvent =
+                            ApiEvent(
+                                UUID.fromString("00000000-1281-40ae-89d7-5c541d77a757"),
+                                RemoteDisengagePerformed("ok"),
+                            )
 
-                    emitMessage(
-                        Topics.Event.REMOTE_DISENGAGE_PERMANENT_PERFORMED,
-                        encodeEvent(apiEvent),
-                    )
+                        emitMessage(
+                            Topics.Event.REMOTE_DISENGAGE_PERMANENT_PERFORMED,
+                            encodeEvent(apiEvent),
+                        )
+                    }
+
+                    val api = harness.api
+                    val result =
+                        api.executeRemoteDisengagePermanentAsync(
+                                InstallationPointFixture.installationPointFixture.id,
+                                true,
+                            )
+                            .await()
+
+                    result.ok.shouldBeEqual("ok")
+
+                    harness
+                        .publishedPayload(Topics.Command.REMOTE_DISENGAGE_PERMANENT)
+                        .shouldBeEqual(
+                            "{\"commandId\":\"00000000-1281-40ae-89d7-5c541d77a757\",\"installationPointId\":\"${InstallationPointFixture.installationPointFixture.id}\",\"enable\":true,\"token\":\"${MockedXesarConnect.TOKEN}\"}",
+                        )
                 }
-
-                val api = harness.api
-                val result =
-                    api.executeRemoteDisengagePermanentAsync(
-                            InstallationPointFixture.installationPointFixture.id,
-                            true,
-                        )
-                        .await()
-
-                result.ok.shouldBeEqual("ok")
-
-                harness
-                    .publishedPayload(Topics.Command.REMOTE_DISENGAGE_PERMANENT)
-                    .shouldBeEqual(
-                        "{\"commandId\":\"00000000-1281-40ae-89d7-5c541d77a757\",\"installationPointId\":\"${InstallationPointFixture.installationPointFixture.id}\",\"enable\":true,\"token\":\"${MockedXesarConnect.TOKEN}\"}"
-                    )
             }
-        }
-    })
+        },
+    )

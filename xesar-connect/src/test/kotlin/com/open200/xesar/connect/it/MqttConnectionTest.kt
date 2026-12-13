@@ -8,18 +8,21 @@ import io.kotest.matchers.shouldBe
 import java.util.*
 
 class MqttConnectionTest :
-    FunSpec({
-        val container = MosquittoContainer.container()
-        val config = MosquittoContainer.config(container)
-        listener(container.perProject())
+    FunSpec(
+        {
+            val container = MosquittoContainer.container()
+            val config = MosquittoContainer.config(container)
+            listener(container.perProject())
 
-        test("connect with custom mqtt client id") {
-            runBlocking {
-                val mqttClientId = "test-client${UUID.randomUUID()}"
+            test("connect with custom mqtt client id") {
+                runBlocking {
+                    val mqttClientId = "test-client${UUID.randomUUID()}"
 
-                val xesarMqttClient =
-                    XesarMqttClient.connectAsync(config.copy(mqttClientId = mqttClientId)).await()
-                xesarMqttClient.getClientId().shouldBe(mqttClientId)
+                    val xesarMqttClient =
+                        XesarMqttClient.connectAsync(config.copy(mqttClientId = mqttClientId))
+                            .await()
+                    xesarMqttClient.getClientId().shouldBe(mqttClientId)
+                }
             }
-        }
-    })
+        },
+    )

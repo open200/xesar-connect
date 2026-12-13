@@ -13,38 +13,41 @@ import java.util.*
 import kotlinx.coroutines.test.runTest
 
 class SetAccessEndAtTest :
-    FunSpec({
-        test("set access end at") {
-            runTest {
-                val harness = MockedXesarConnect(this)
-                harness.respondTo(Topics.Command.SET_ACCESS_END_AT) {
-                    val apiEvent =
-                        ApiEvent(
-                            UUID.fromString("00000000-1281-40ae-89d7-5c541d77a757"),
-                            MediumChanged(
-                                id = UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd"),
-                                accessBeginAt = LocalDateTime.parse("2023-08-24T16:25:52.225991"),
-                                changedAt = LocalDateTime.parse("2023-08-23T16:25:52.225991"),
-                            ),
-                        )
+    FunSpec(
+        {
+            test("set access end at") {
+                runTest {
+                    val harness = MockedXesarConnect(this)
+                    harness.respondTo(Topics.Command.SET_ACCESS_END_AT) {
+                        val apiEvent =
+                            ApiEvent(
+                                UUID.fromString("00000000-1281-40ae-89d7-5c541d77a757"),
+                                MediumChanged(
+                                    id = UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd"),
+                                    accessBeginAt =
+                                        LocalDateTime.parse("2023-08-24T16:25:52.225991"),
+                                    changedAt = LocalDateTime.parse("2023-08-23T16:25:52.225991"),
+                                ),
+                            )
 
-                    emitMessage(Topics.Event.MEDIUM_CHANGED, encodeEvent(apiEvent))
+                        emitMessage(Topics.Event.MEDIUM_CHANGED, encodeEvent(apiEvent))
+                    }
+
+                    val api = harness.api
+                    val result =
+                        api.setAccessEndAtAsync(
+                                UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd"),
+                                LocalDateTime.parse("2023-08-24T16:25:52.225991"),
+                            )
+                            .await()
+                    result.id.shouldBeEqual(UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd"))
+
+                    harness
+                        .publishedPayload(Topics.Command.SET_ACCESS_END_AT)
+                        .shouldBeEqual(
+                            "{\"commandId\":\"00000000-1281-40ae-89d7-5c541d77a757\",\"accessEndAt\":\"2023-08-24T16:25:52.225991\",\"id\":\"43edc7cf-80ab-4486-86db-41cda2c7a2cd\",\"token\":\"JDJhJDEwJDFSNEljZ2FaRUNXUXBTQ25XN05KbE9qRzFHQ1VjMzkvWTBVcFpZb1M4Vmt0dnJYZ0tJVFBx\"}",
+                        )
                 }
-
-                val api = harness.api
-                val result =
-                    api.setAccessEndAtAsync(
-                            UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd"),
-                            LocalDateTime.parse("2023-08-24T16:25:52.225991"),
-                        )
-                        .await()
-                result.id.shouldBeEqual(UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd"))
-
-                harness
-                    .publishedPayload(Topics.Command.SET_ACCESS_END_AT)
-                    .shouldBeEqual(
-                        "{\"commandId\":\"00000000-1281-40ae-89d7-5c541d77a757\",\"accessEndAt\":\"2023-08-24T16:25:52.225991\",\"id\":\"43edc7cf-80ab-4486-86db-41cda2c7a2cd\",\"token\":\"JDJhJDEwJDFSNEljZ2FaRUNXUXBTQ25XN05KbE9qRzFHQ1VjMzkvWTBVcFpZb1M4Vmt0dnJYZ0tJVFBx\"}"
-                    )
             }
-        }
-    })
+        },
+    )

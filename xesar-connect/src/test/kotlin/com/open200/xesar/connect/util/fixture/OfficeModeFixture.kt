@@ -43,7 +43,7 @@ object OfficeModeFixture {
                     ExceptionTimeSerie(
                         times = listOf(timeRange),
                         calendars = listOf(UUID.fromString("497f6eca-6276-4993-bfeb-53cbbbba6f08")),
-                    )
+                    ),
                 ),
             timePointSeries = listOf(timePointSerie),
         )

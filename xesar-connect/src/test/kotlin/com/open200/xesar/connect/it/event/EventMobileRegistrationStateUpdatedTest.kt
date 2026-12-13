@@ -17,59 +17,62 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 
 class EventMobileRegistrationStateUpdatedTest :
-    FunSpec({
-        val container = MosquittoContainer.container()
-        val config = MosquittoContainer.config(container)
-        listener(container.perProject())
+    FunSpec(
+        {
+            val container = MosquittoContainer.container()
+            val config = MosquittoContainer.config(container)
+            listener(container.perProject())
 
-        test("should receive MobileRegistrationStateUpdated event") {
-            withTimeout(5000) {
-                val clientReady = CompletableDeferred<Unit>()
-                val eventReceived = CompletableDeferred<ApiEvent<MobileRegistrationStateUpdated>>()
+            test("should receive MobileRegistrationStateUpdated event") {
+                withTimeout(5000) {
+                    val clientReady = CompletableDeferred<Unit>()
+                    val eventReceived =
+                        CompletableDeferred<ApiEvent<MobileRegistrationStateUpdated>>()
 
-                val smartphoneId = UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd")
-                val commandId = UUID.fromString("00000000-1281-40ae-89d7-5c541d77a757")
+                    val smartphoneId = UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd")
+                    val commandId = UUID.fromString("00000000-1281-40ae-89d7-5c541d77a757")
 
-                launch {
-                    val api = XesarConnect.connectAndLoginAsync(config).await()
-                    api.subscribeAsync(Topics(Topics.Event.MOBILE_REGISTRATION_STATE_UPDATED))
-                        .await()
+                    launch {
+                        val api = XesarConnect.connectAndLoginAsync(config).await()
+                        api.subscribeAsync(Topics(Topics.Event.MOBILE_REGISTRATION_STATE_UPDATED))
+                            .await()
 
-                    api.onEvent<MobileRegistrationStateUpdated>(
-                        TopicFilter(Topics.Event.MOBILE_REGISTRATION_STATE_UPDATED)
-                    ) { event ->
-                        eventReceived.complete(event)
+                        api.onEvent<MobileRegistrationStateUpdated>(
+                            TopicFilter(Topics.Event.MOBILE_REGISTRATION_STATE_UPDATED),
+                        ) { event ->
+                            eventReceived.complete(event)
+                        }
+
+                        clientReady.complete(Unit)
+
+                        val result = eventReceived.await()
+
+                        result.event.id.shouldBeEqual(smartphoneId)
+                        result.event.registrationState!!.shouldBeEqual("REGISTERED")
                     }
 
-                    clientReady.complete(Unit)
+                    launch {
+                        clientReady.await()
 
-                    val result = eventReceived.await()
+                        XesarMqttClient.connectAsync(config).await().use { client ->
+                            val apiEvent =
+                                ApiEvent(
+                                    commandId,
+                                    MobileRegistrationStateUpdated(
+                                        id = smartphoneId,
+                                        registrationState = "REGISTERED",
+                                    ),
+                                )
 
-                    result.event.id.shouldBeEqual(smartphoneId)
-                    result.event.registrationState!!.shouldBeEqual("REGISTERED")
-                }
-
-                launch {
-                    clientReady.await()
-
-                    XesarMqttClient.connectAsync(config).await().use { client ->
-                        val apiEvent =
-                            ApiEvent(
-                                commandId,
-                                MobileRegistrationStateUpdated(
-                                    id = smartphoneId,
-                                    registrationState = "REGISTERED",
-                                ),
-                            )
-
-                        client
-                            .publishAsync(
-                                Topics.Event.MOBILE_REGISTRATION_STATE_UPDATED,
-                                encodeEvent(apiEvent),
-                            )
-                            .await()
+                            client
+                                .publishAsync(
+                                    Topics.Event.MOBILE_REGISTRATION_STATE_UPDATED,
+                                    encodeEvent(apiEvent),
+                                )
+                                .await()
+                        }
                     }
                 }
             }
-        }
-    })
+        },
+    )

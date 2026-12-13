@@ -13,35 +13,37 @@ import java.util.*
 import kotlinx.coroutines.test.runTest
 
 class FindComponentTest :
-    FunSpec({
-        test("find Component with success") {
-            runTest {
-                val harness = MockedXesarConnect(this)
-                harness.respondTo(Topics.Command.FIND_COMPONENT) {
-                    val apiEvent =
-                        ApiEvent(
-                            UUID.fromString("00000000-1281-40ae-89d7-5c541d77a757"),
-                            FindComponentPerformed("ok"),
-                        )
+    FunSpec(
+        {
+            test("find Component with success") {
+                runTest {
+                    val harness = MockedXesarConnect(this)
+                    harness.respondTo(Topics.Command.FIND_COMPONENT) {
+                        val apiEvent =
+                            ApiEvent(
+                                UUID.fromString("00000000-1281-40ae-89d7-5c541d77a757"),
+                                FindComponentPerformed("ok"),
+                            )
 
-                    emitMessage(Topics.Event.FIND_COMPONENT_PERFORMED, encodeEvent(apiEvent))
+                        emitMessage(Topics.Event.FIND_COMPONENT_PERFORMED, encodeEvent(apiEvent))
+                    }
+
+                    val api = harness.api
+                    val result =
+                        api.findComponentAsync(
+                                InstallationPointFixture.installationPointFixture.id,
+                                true,
+                            )
+                            .await()
+
+                    result.ok.shouldBeEqual("ok")
+
+                    harness
+                        .publishedPayload(Topics.Command.FIND_COMPONENT)
+                        .shouldBeEqual(
+                            "{\"commandId\":\"00000000-1281-40ae-89d7-5c541d77a757\",\"installationPointId\":\"${InstallationPointFixture.installationPointFixture.id}\",\"enable\":true,\"token\":\"${MockedXesarConnect.TOKEN}\"}",
+                        )
                 }
-
-                val api = harness.api
-                val result =
-                    api.findComponentAsync(
-                            InstallationPointFixture.installationPointFixture.id,
-                            true,
-                        )
-                        .await()
-
-                result.ok.shouldBeEqual("ok")
-
-                harness
-                    .publishedPayload(Topics.Command.FIND_COMPONENT)
-                    .shouldBeEqual(
-                        "{\"commandId\":\"00000000-1281-40ae-89d7-5c541d77a757\",\"installationPointId\":\"${InstallationPointFixture.installationPointFixture.id}\",\"enable\":true,\"token\":\"${MockedXesarConnect.TOKEN}\"}"
-                    )
             }
-        }
-    })
+        },
+    )

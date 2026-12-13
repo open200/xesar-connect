@@ -54,9 +54,9 @@ suspend fun XesarConnect.queryPersonByExternalId(externalId: String): Person? {
                             field = "externalId",
                             value = externalId,
                             type = FilterType.EQ,
-                        )
-                    )
-            )
+                        ),
+                    ),
+            ),
         )
         .data
         .firstOrNull()

@@ -13,38 +13,40 @@ import java.util.*
 import kotlinx.coroutines.test.runTest
 
 class ConfigureOfficeModeTimeProfileTest :
-    FunSpec({
-        test("configure media upgrade") {
-            runTest {
-                val harness = MockedXesarConnect(this)
-                harness.respondTo(Topics.Command.CONFIGURE_OFFICE_MODE_TIME_PROFILE) {
-                    val apiEvent =
-                        ApiEvent(
-                            UUID.fromString("00000000-1281-40ae-89d7-5c541d77a757"),
-                            InstallationPointChanged(
-                                aggregateId =
-                                    UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd"),
-                                timeProfileId = null,
-                            ),
-                        )
+    FunSpec(
+        {
+            test("configure media upgrade") {
+                runTest {
+                    val harness = MockedXesarConnect(this)
+                    harness.respondTo(Topics.Command.CONFIGURE_OFFICE_MODE_TIME_PROFILE) {
+                        val apiEvent =
+                            ApiEvent(
+                                UUID.fromString("00000000-1281-40ae-89d7-5c541d77a757"),
+                                InstallationPointChanged(
+                                    aggregateId =
+                                        UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd"),
+                                    timeProfileId = null,
+                                ),
+                            )
 
-                    emitMessage(Topics.Event.INSTALLATION_POINT_CHANGED, encodeEvent(apiEvent))
+                        emitMessage(Topics.Event.INSTALLATION_POINT_CHANGED, encodeEvent(apiEvent))
+                    }
+
+                    val api = harness.api
+                    val result =
+                        api.configureOfficeModeTimeProfileAsync(
+                                null,
+                                UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd"),
+                            )
+                            .await()
+                    result.timeProfileId.shouldBeNull()
+
+                    harness
+                        .publishedPayload(Topics.Command.CONFIGURE_OFFICE_MODE_TIME_PROFILE)
+                        .shouldBeEqual(
+                            "{\"commandId\":\"00000000-1281-40ae-89d7-5c541d77a757\",\"id\":\"43edc7cf-80ab-4486-86db-41cda2c7a2cd\",\"timeProfileId\":null,\"token\":\"JDJhJDEwJDFSNEljZ2FaRUNXUXBTQ25XN05KbE9qRzFHQ1VjMzkvWTBVcFpZb1M4Vmt0dnJYZ0tJVFBx\"}",
+                        )
                 }
-
-                val api = harness.api
-                val result =
-                    api.configureOfficeModeTimeProfileAsync(
-                            null,
-                            UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd"),
-                        )
-                        .await()
-                result.timeProfileId.shouldBeNull()
-
-                harness
-                    .publishedPayload(Topics.Command.CONFIGURE_OFFICE_MODE_TIME_PROFILE)
-                    .shouldBeEqual(
-                        "{\"commandId\":\"00000000-1281-40ae-89d7-5c541d77a757\",\"id\":\"43edc7cf-80ab-4486-86db-41cda2c7a2cd\",\"timeProfileId\":null,\"token\":\"JDJhJDEwJDFSNEljZ2FaRUNXUXBTQ25XN05KbE9qRzFHQ1VjMzkvWTBVcFpZb1M4Vmt0dnJYZ0tJVFBx\"}"
-                    )
             }
-        }
-    })
+        },
+    )
