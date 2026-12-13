@@ -21,6 +21,9 @@ You can add Xesar-Connect to your project by including it as a dependency in you
 
 Xesar-Connect is compatible with EVVA's Xesar version 3.3 with Mqtt API version 1.37.0 see [EVVA Xesar Mqtt API](https://integrations.api.xesar.evva.com/)
 
+Xesar-Connect requires Java 17 and Kotlin 2.3 or newer and logs via the SLF4J API, so add an SLF4J implementation
+like `logback-classic` to see its log output.
+
 
 ```kotlin
 dependencies {
@@ -140,8 +143,9 @@ If you're a developer interested in building Xesar-Connect from source, follow t
 
 1. Clone the repository: `git clone https://github.com/open200/xesar-connect.git`
 2. Navigate to the project directory: `cd xesar-connect`
-3. Build the library: `./gradlew build`
-4. The built library JAR can be found in the `build/libs` directory.
+3. Install the JDK 25 for the build, e.g. with [mise](https://mise.jdx.dev): `mise install`
+4. Build the library: `./gradlew build`
+5. The built library JAR can be found in the `build/libs` directory.
 
 For more developer related information, please refer to the [documentation](https://github.com/open200/xesar-connect/blob/main/docs/development.md).
 

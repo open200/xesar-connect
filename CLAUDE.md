@@ -42,6 +42,8 @@ When making changes:
 
 ## Build & Test Commands
 
+Builds need JDK 25 (`mise.toml`, run `mise install`); the library targets Java 17.
+
 ```bash
 ./gradlew build
 ./gradlew test
@@ -198,10 +200,11 @@ Commit message format:
 ## Key Dependencies
 
 - MQTT: Eclipse Paho (`org.eclipse.paho.client.mqttv3`)
-- Serialization: `kotlinx-serialization` (Ktor JSON)
-- Coroutines: `kotlinx-coroutines-core`
-- Logging: `kotlin-logging`
-    - Consumers must add logback for actual output
+- Kotlin 2.4 (consumers need Kotlin 2.3+, as kotlinx-serialization 1.13 pulls in the 2.4 stdlib)
+- Serialization: `kotlinx-serialization-json`
+- Coroutines: `kotlinx-coroutines-core` (`api` dependency, it's part of the public API)
+- Logging: SLF4J API, with the lazy helpers in `utils/Logging.kt` (`log.debug { "..." }`)
+    - Consumers must add an SLF4J implementation like logback for actual output
 - Security: no extra provider needed, client keys are decoded as PKCS#1 or PKCS#8 with the JDK
 - REST: JDK `HttpClient` for `Config.configureFromRestApi` (no extra HTTP library)
 

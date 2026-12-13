@@ -3,6 +3,7 @@ package com.open200.xesar.connect
 import com.open200.xesar.connect.filters.EventAndCommandIdFilter
 import com.open200.xesar.connect.filters.TopicFilter
 import com.open200.xesar.connect.messages.event.*
+import com.open200.xesar.connect.utils.info
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery

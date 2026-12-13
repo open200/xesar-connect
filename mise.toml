@@ -1,0 +1,3 @@
+[tools]
+# JDK to build with (Gradle and the toolchain), the library itself targets Java 17
+java = "temurin-25"

@@ -7,7 +7,8 @@ import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import mu.KotlinLogging
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
 
 /**
  * Represents a query element containing a request ID and a response of type [T].
@@ -30,7 +31,9 @@ val jsonFormat = Json {
     coerceInputValues = true
 }
 
-val logger = KotlinLogging.logger {}
+@PublishedApi
+internal val logger: Logger =
+    LoggerFactory.getLogger("com.open200.xesar.connect.messages.query.QueryElement")
 
 /**
  * Encodes a [QueryElement] message to its JSON representation.

@@ -4,6 +4,8 @@ import com.open200.xesar.connect.exception.ConnectionFailedException
 import com.open200.xesar.connect.exception.HttpErrorException
 import com.open200.xesar.connect.exception.ParsingException
 import com.open200.xesar.connect.exception.UnauthorizedLoginAttemptException
+import com.open200.xesar.connect.utils.debug
+import com.open200.xesar.connect.utils.warn
 import java.io.IOException
 import java.net.Socket
 import java.net.URI
@@ -23,9 +25,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import mu.KotlinLogging
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
 
-private val log = KotlinLogging.logger {}
+private val log: Logger = LoggerFactory.getLogger(XesarRestClient::class.java)
 
 /**
  * Minimal client for the endpoints of the Xesar REST API that provide the MQTT configuration of a

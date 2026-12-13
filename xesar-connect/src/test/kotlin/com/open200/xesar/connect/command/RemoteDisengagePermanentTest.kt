@@ -9,7 +9,6 @@ import com.open200.xesar.connect.util.MockedXesarConnect
 import com.open200.xesar.connect.util.fixture.InstallationPointFixture
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.equals.shouldBeEqual
-import io.ktor.http.*
 import java.util.*
 import kotlinx.coroutines.test.runTest
 

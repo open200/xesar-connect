@@ -3,6 +3,8 @@ package com.open200.xesar.connect.it
 import com.open200.xesar.connect.Topics
 import com.open200.xesar.connect.XesarConnect
 import com.open200.xesar.connect.logger
+import com.open200.xesar.connect.utils.error
+import com.open200.xesar.connect.utils.info
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.extensions.testcontainers.perProject
 import io.kotest.matchers.shouldBe

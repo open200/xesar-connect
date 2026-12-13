@@ -1,13 +1,19 @@
 package com.open200.xesar.connect
 
 import com.open200.xesar.connect.exception.ConnectionFailedException
+import com.open200.xesar.connect.utils.debug
+import com.open200.xesar.connect.utils.error
+import com.open200.xesar.connect.utils.info
+import com.open200.xesar.connect.utils.trace
+import com.open200.xesar.connect.utils.warn
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
-import mu.KotlinLogging
 import org.eclipse.paho.client.mqttv3.*
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
 
-private val log = KotlinLogging.logger {}
+private val log: Logger = LoggerFactory.getLogger(XesarMqttClient::class.java)
 
 /**
  * Low-level MQTT wrapper around the used Paho MQTT Library

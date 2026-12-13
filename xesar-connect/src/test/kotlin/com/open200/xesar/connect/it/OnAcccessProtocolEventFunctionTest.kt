@@ -4,6 +4,7 @@ import com.open200.xesar.connect.*
 import com.open200.xesar.connect.messages.query.AccessProtocolEvent
 import com.open200.xesar.connect.messages.query.EventType
 import com.open200.xesar.connect.util.fixture.AccessProtocolEventFixture
+import com.open200.xesar.connect.utils.info
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
