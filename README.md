@@ -14,8 +14,14 @@ The **Xesar-Connect** library is an open-source Kotlin wrapper designed to simpl
 
 ## Installation
 
-You can add Xesar-Connect to your project by including it as a dependency in your Kotlin project. Simply add the following to your `build.gradle.kts` file:
+You can add Xesar-Connect to your project by including it as a dependency in your Kotlin project.
+Simply add the following to your `build.gradle.kts` file:
 
+```kotlin
+dependencies {
+    implementation("com.open200:xesar-connect:2.2.0")
+}
+```
 
 ## Compatibility
 
@@ -24,96 +30,104 @@ Xesar-Connect is compatible with EVVA's Xesar version 3.3 with Mqtt API version 
 Xesar-Connect requires Java 17 and Kotlin 2.3 or newer and logs via the SLF4J API, so add an SLF4J implementation
 like `logback-classic` to see its log output.
 
-
-```kotlin
-dependencies {
-    implementation("com.open200:xesar-connect:2.2.0")
-}
-```
-
 ## Usage
 
 Integrating Xesar-Connect into your Kotlin project is straightforward. Here's a basic example to help you get started:
 
 ```kotlin
-fun main() {
-
-    runBlocking {
-
-        // path to the zip file containing the certificates
-        val pathToZip = Path("mqtt-cert.zip")
-
-        // connect to the MQTT broker and login to xesar
-        val xesar = XesarConnect.connectAndLoginAsync(Config.configureFromZip(pathToZip)).await()
-
-        // Subscribe to topics ALL_TOPICS (or the topics you are interested in)
-        xesar.subscribeAsync(Topics(Topics.ALL_TOPICS)).await()
-
-        // send command to create a person
-        val personId = UUID.randomUUID()
-        xesar.createPersonAsync(
-            firstName = "Ford",
-            lastName = "Prefect",
-            identifier = "fprefect",
-            externalId = "fprefect",
-            personId = personId
-        ).await()
-
-        // query all persons
-        val persons = xesar.queryPersons()
-        log.info { "Received person list: ${persons.data}" }
-
-        // query one person by id
-        val person = xesar.queryPersonById(personId)
-        person?.let {
-            // send command to delete this person
-            xesar.deletePersonAsync(person.externalId).await()
-        }
-
-        // fetching persons incrementally in smaller,more manageable chunks
-        val chunkSize = 15
-        xesar.queryStreamPerson(Query.Params(pageLimit =chunkSize)).collect{
-            log.info { "person: ${it.firstName}, ${it.lastName}" }
-        }
-        
-        // subscribe to the access event and listen to battery warnings. You can use the provided enums for the events from the library
-        val batteryEmptyTopic = Topics.Event.accessProtocolEventTopic(GroupOfEvent.EvvaComponent, EventType.BATTERY_EMPTY)
-        xesar.on(TopicFilter(batteryEmptyTopic)) {
-            val event = AccessProtocolEvent.decode(it.message)
-            log.info { "Received battery warning from installation point identifier: ${event.installationPointIdentifier}" }
-        }
-
-        // suspend the coroutine to keep the connection to xesar open, also during automatic reconnects
-        xesar.delayUntilClosed()
+fun main() = runBlocking {
+    // log in at the Xesar REST API and load the MQTT configuration of the user
+    val config = withContext(Dispatchers.IO) {
+        Config.configureFromRestApi(
+            baseUrl = "https://xesar.example.com:8443",
+            userCredentials = UserCredentials("username", "password"),
+        )
     }
+
+    // connect to the MQTT broker, the configuration already contains a token
+    val xesar = XesarConnect.connectAndLoginAsync(config).await()
+
+    // commands and queries receive their results via MQTT topics,
+    // so subscribe to them before sending the first command or query
+    xesar.subscribeAsync(Topics(Topics.ALL_TOPICS)).await()
+
+    // send a command to create a person and wait for the PersonCreated event
+    val personId = UUID.randomUUID()
+    xesar.createPersonAsync(
+        firstName = "Ford",
+        lastName = "Prefect",
+        identifier = "fprefect",
+        externalId = "fprefect",
+        personId = personId,
+    ).await()
+
+    // query the person by its id and delete it again
+    val person = xesar.queryPersonById(personId)
+    if (person != null) {
+        xesar.deletePersonAsync(id = person.id).await()
+    }
+
+    // query the first page of persons
+    val persons = xesar.queryPersons()
+    println("Received ${persons.data.size} of ${persons.totalCount} persons")
+
+    // or fetch all persons in smaller, more manageable chunks
+    xesar.queryStreamPerson(Query.Params(pageLimit = 15)).collect {
+        println("Person: ${it.firstName} ${it.lastName}")
+    }
+
+    // listen to events, e.g. battery warnings of the components
+    xesar.onAccessProtocolEvent(listOf(EventType.BATTERY_EMPTY)) { event ->
+        println("Battery empty: ${event.installationPointName}")
+    }
+
+    // keep the connection open, also during automatic reconnects
+    xesar.delayUntilClosed()
 }
 ```
+
+The example subscribes to all topics (`Topics.ALL_TOPICS`) for simplicity. If you subscribe to
+single topics instead, include the query results (`Topics.Query.result(userId)`), the events your
+commands wait for (e.g. `Topics.Event.PERSON_CREATED`) and the events you listen to.
 
 ### Loading the configuration from the Xesar REST API
 
 `Config.configureFromRestApi` logs in at the Xesar REST API and loads the MQTT configuration of the user
 (`/api/v1/user/mqtt-configuration`) with certificates, key, broker address and token. Note that Xesar
 invalidates the previous session token of the user with each call. The call blocks, so use
-`withContext(Dispatchers.IO)` in coroutines:
+`withContext(Dispatchers.IO)` in coroutines.
+
+By default, the certificate of the Xesar server is verified with the trust store of the JVM. For a
+Xesar server with a self-signed certificate, trust its SHA-256 fingerprint instead:
 
 ```kotlin
 val config = Config.configureFromRestApi(
     baseUrl = "https://xesar.example.com:8443",
     userCredentials = UserCredentials("username", "password"),
-    // for a Xesar server with a self-signed certificate, otherwise the JVM trust store is used
-    restApiOptions = RestApiOptions(serverTrust = ServerTrust.Fingerprint("AB:CD:...")),
+    restApiOptions = RestApiOptions(
+        serverTrust = ServerTrust.Fingerprint("AB:CD:..."),
+    ),
 )
-val xesar = XesarConnect.connectAndLoginAsync(config).await()
 ```
 
 Besides `ServerTrust.Fingerprint`, a Xesar CA (`ServerTrust.Ca`) or no verification at all
 (`ServerTrust.Insecure`, only for tests or trusted networks) can be used.
 
+### Loading the configuration from a ZIP file
+
+Instead of the REST API, you can use the ZIP file with the MQTT configuration of a Xesar user.
+It contains the certificates, the key and the API properties with broker address and token:
+
+```kotlin
+val config = Config.configureFromZip(Path("mqtt-cert.zip"))
+val xesar = XesarConnect.connectAndLoginAsync(config).await()
+```
+
 ### Loading the certificates without a ZIP file
 
-Besides `Config.configureFromZip`, the MQTT certificates can be provided as files
-(`Config.configureFromPaths`) or as PEM encoded strings (`Config.configureFromPemStrings`).
-Client keys are supported in PKCS#1 and PKCS#8 format, no additional security provider is needed:
+The MQTT certificates can also be provided as files (`Config.configureFromPaths`) or as PEM
+encoded strings (`Config.configureFromPemStrings`). Client keys are supported in PKCS#1 and PKCS#8
+format, no additional security provider is needed:
 
 ```kotlin
 val config = Config(
