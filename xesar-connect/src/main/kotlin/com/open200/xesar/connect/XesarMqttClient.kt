@@ -18,17 +18,35 @@ class XesarMqttClient(private val client: MqttAsyncClient) : IXesarMqttClient {
 
     override var onMessage: (String, ByteArray) -> Unit = { _, _ -> log.debug("onMessage") }
     override var onDisconnect: (ConnectionFailedException?) -> Unit = { log.debug("onDisconnect") }
+    override var onReconnect: () -> Unit = { log.debug("onReconnect") }
 
     init {
         client.setCallback(
-            object : MqttCallback {
+            object : MqttCallbackExtended {
+
+                override fun connectComplete(reconnect: Boolean, serverURI: String?) {
+                    if (reconnect) {
+                        log.info { "Reconnected to $serverURI" }
+                        try {
+                            onReconnect()
+                        } catch (e: Exception) {
+                            log.error(e) { "Handling of the reconnect failed" }
+                        }
+                    }
+                }
 
                 override fun connectionLost(cause: Throwable?) {
                     log.error(cause) { "lost connection" }
                     val exception =
                         cause?.let { ConnectionFailedException("lost connection", it) }
                             ?: ConnectionFailedException("lost connection")
-                    onDisconnect(exception)
+                    // Paho calls its internal reconnect callback in the same try block after
+                    // this one, so an exception here would prevent the automatic reconnect.
+                    try {
+                        onDisconnect(exception)
+                    } catch (e: Exception) {
+                        log.error(e) { "Handling of the lost connection failed" }
+                    }
                 }
 
                 override fun messageArrived(topic: String?, message: MqttMessage?) {
@@ -237,23 +255,7 @@ class XesarMqttClient(private val client: MqttAsyncClient) : IXesarMqttClient {
             val deferredResult = CompletableDeferred<XesarMqttClient>()
 
             val broker = config.getBrokerUri()
-            val options = MqttConnectOptions()
-
-            options.isCleanSession = config.mqttConnectOptions.isCleanSession
-            options.connectionTimeout = config.mqttConnectOptions.connectionTimeout
-            options.isAutomaticReconnect = config.mqttConnectOptions.isAutomaticReconnect
-            options.maxInflight = config.mqttConnectOptions.maxInflight
-            options.keepAliveInterval = config.mqttConnectOptions.keepAliveInterval
-
-            if (config.mqttCertificates != null) {
-                val sslContextCertificate =
-                    SslContextCertificate(
-                        config.mqttCertificates,
-                        config.mqttConnectOptions.securityProtocol,
-                    )
-                options.socketFactory = sslContextCertificate.ssLContext.socketFactory
-                options.isHttpsHostnameVerificationEnabled = false
-            }
+            val options = buildConnectOptions(config)
 
             val client = MqttAsyncClient(broker, mqttClientId, persistence)
 
@@ -278,6 +280,29 @@ class XesarMqttClient(private val client: MqttAsyncClient) : IXesarMqttClient {
             )
 
             return deferredResult
+        }
+
+        /** Maps the [Config] to the connect options of Paho. */
+        internal fun buildConnectOptions(config: Config): MqttConnectOptions {
+            val options = MqttConnectOptions()
+
+            options.isCleanSession = config.mqttConnectOptions.isCleanSession
+            options.connectionTimeout = config.mqttConnectOptions.connectionTimeout
+            options.isAutomaticReconnect = config.mqttConnectOptions.isAutomaticReconnect
+            options.maxInflight = config.mqttConnectOptions.maxInflight
+            options.keepAliveInterval = config.mqttConnectOptions.keepAliveInterval
+
+            if (config.mqttCertificates != null) {
+                val sslContextCertificate =
+                    SslContextCertificate(
+                        config.mqttCertificates,
+                        config.mqttConnectOptions.securityProtocol,
+                    )
+                options.socketFactory = sslContextCertificate.ssLContext.socketFactory
+                options.isHttpsHostnameVerificationEnabled =
+                    config.mqttConnectOptions.hostnameVerification
+            }
+            return options
         }
 
         private const val QUIESCE_TIMEOUT_MS = 1000L

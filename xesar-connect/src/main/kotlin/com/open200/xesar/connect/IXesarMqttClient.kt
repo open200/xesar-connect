@@ -12,6 +12,16 @@ interface IXesarMqttClient : AutoCloseable {
     /** Callback for handling planned and unplanned disconnects. */
     var onDisconnect: (ConnectionFailedException?) -> Unit
 
+    /**
+     * Callback for when the connection was re-established by an automatic reconnect.
+     *
+     * The default implementation ignores the callback, so that existing implementations of this
+     * interface keep compiling.
+     */
+    var onReconnect: () -> Unit
+        get() = {}
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+
     fun subscribeAsync(topics: Array<out String>, qos: Int = 0): Deferred<Unit>
 
     fun publishAsync(topic: String, message: String, qos: Int = 0): Deferred<Unit>

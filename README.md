@@ -35,9 +35,6 @@ Integrating Xesar-Connect into your Kotlin project is straightforward. Here's a 
 ```kotlin
 fun main() {
 
-    // add a security provider
-    Security.addProvider(BouncyCastleProvider())
-
     runBlocking {
 
         // path to the zip file containing the certificates
@@ -83,17 +80,37 @@ fun main() {
             log.info { "Received battery warning from installation point identifier: ${event.installationPointIdentifier}" }
         }
 
-        // suspend the coroutine to keep the connection to xesar open
-        xesar.delay()
+        // suspend the coroutine to keep the connection to xesar open, also during automatic reconnects
+        xesar.delayUntilClosed()
     }
 }
 ```
 
+### Loading the configuration from the Xesar REST API
+
+`Config.configureFromRestApi` logs in at the Xesar REST API and loads the MQTT configuration of the user
+(`/api/v1/user/mqtt-configuration`) with certificates, key, broker address and token. Note that Xesar
+invalidates the previous session token of the user with each call. The call blocks, so use
+`withContext(Dispatchers.IO)` in coroutines:
+
+```kotlin
+val config = Config.configureFromRestApi(
+    baseUrl = "https://xesar.example.com:8443",
+    userCredentials = UserCredentials("username", "password"),
+    // for a Xesar server with a self-signed certificate, otherwise the JVM trust store is used
+    restApiOptions = RestApiOptions(serverTrust = ServerTrust.Fingerprint("AB:CD:...")),
+)
+val xesar = XesarConnect.connectAndLoginAsync(config).await()
+```
+
+Besides `ServerTrust.Fingerprint`, a Xesar CA (`ServerTrust.Ca`) or no verification at all
+(`ServerTrust.Insecure`, only for tests or trusted networks) can be used.
+
 ### Loading the certificates without a ZIP file
 
 Besides `Config.configureFromZip`, the MQTT certificates can be provided as files
-(`Config.configureFromPaths`) or as PEM encoded strings (`Config.configureFromPemStrings`), e.g. when
-your application loads the MQTT configuration from the Xesar endpoint itself `/api/v1/user/mqtt-configuration`:
+(`Config.configureFromPaths`) or as PEM encoded strings (`Config.configureFromPemStrings`).
+Client keys are supported in PKCS#1 and PKCS#8 format, no additional security provider is needed:
 
 ```kotlin
 val config = Config(
@@ -105,6 +122,14 @@ val config = Config(
     ),
 )
 ```
+
+### Connection handling
+
+- `onConnectionLost`, `onReconnect`: called when the connection is lost and when the automatic reconnect
+  re-established it. With `isCleanSession = true`, all topics are subscribed again before `onReconnect`.
+- `onLoggedOut`: called when Xesar logs out the token of this session (e.g. in the Xesar UI).
+- `checkConnectionAsync()`: checks connection, token and Xesar with a minimal query, e.g. for a health check.
+- `publishAsync(topic, payload)`: publishes a raw message, e.g. for commands not supported by the library.
 
 For more comprehensive information and advanced usage, please refer to the [documentation](https://github.com/open200/xesar-connect/blob/main/docs/usage.md).
 Also see our [Xesar-Connect-Kotlin-Demo](https://github.com/open200/xesar-connect-kotlin-demo) app 

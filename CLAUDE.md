@@ -202,7 +202,8 @@ Commit message format:
 - Coroutines: `kotlinx-coroutines-core`
 - Logging: `kotlin-logging`
     - Consumers must add logback for actual output
-- Security: **BouncyCastle provider** required for certificate processing
+- Security: no extra provider needed, client keys are decoded as PKCS#1 or PKCS#8 with the JDK
+- REST: JDK `HttpClient` for `Config.configureFromRestApi` (no extra HTTP library)
 
 ---
 
