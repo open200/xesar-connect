@@ -200,7 +200,7 @@ Commit message format:
 ## Key Dependencies
 
 - MQTT: Eclipse Paho (`org.eclipse.paho.client.mqttv3`)
-- Kotlin 2.1 (consumers need Kotlin 2.0+)
+- Kotlin 2.4 (consumers need Kotlin 2.3+, as kotlinx-serialization 1.13 pulls in the 2.4 stdlib)
 - Serialization: `kotlinx-serialization-json`
 - Coroutines: `kotlinx-coroutines-core` (`api` dependency, it's part of the public API)
 - Logging: SLF4J API, with the lazy helpers in `utils/Logging.kt` (`log.debug { "..." }`)

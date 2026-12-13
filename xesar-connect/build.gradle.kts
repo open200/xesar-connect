@@ -11,9 +11,9 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     // Apply the org.jetbrains.kotlin.jvm Plugin to add support for Kotlin.
-    id("org.jetbrains.kotlin.jvm") version "2.1.21"
+    id("org.jetbrains.kotlin.jvm") version "2.4.21"
     id("com.diffplug.spotless") version "7.0.2"
-    kotlin("plugin.serialization") version "2.1.21"
+    kotlin("plugin.serialization") version "2.4.21"
     id("com.adarshr.test-logger") version "4.0.0"
 
     // Apply the java-library plugin for API and implementation separation.
@@ -27,15 +27,15 @@ repositories {
     mavenCentral()
 }
 
-val kotlinxVersion: String = "1.10.2"
-val kotlinxSerializationVersion: String = "1.8.1"
-val slf4jVersion: String = "2.0.17"
+val kotlinxVersion: String = "1.11.0"
+val kotlinxSerializationVersion: String = "1.13.0"
+val slf4jVersion: String = "2.0.20"
 val kotestVersion: String = "5.9.1"
-val logbackVersion: String = "1.5.17"
+val logbackVersion: String = "1.5.38"
 val pahoVersion: String = "1.2.5"
-val mockkVersion: String = "1.13.17"
+val mockkVersion: String = "1.14.13"
 val kotestTestcontainersVersion: String = "2.0.2"
-val testcontainersVersion: String = "2.0.2"
+val testcontainersVersion: String = "2.0.5"
 
 dependencies {
     implementation("org.eclipse.paho:org.eclipse.paho.client.mqttv3:$pahoVersion")

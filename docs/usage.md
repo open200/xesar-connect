@@ -26,5 +26,6 @@ dependencies {
 
 ### Kotlin version
 
-Xesar-Connect is built with Kotlin 2.1 for Java 17 and depends on `kotlinx-coroutines-core` 1.10, so
-your project needs Java 17 and Kotlin 2.0 or newer. No additional Java security provider (e.g. BouncyCastle) is needed.
+Xesar-Connect is built with Kotlin 2.4 for Java 17 and depends on `kotlinx-coroutines-core` 1.11 and
+`kotlinx-serialization-json` 1.13 (which pulls in the Kotlin 2.4 standard library), so your project
+needs Java 17 and Kotlin 2.3 or newer. No additional Java security provider (e.g. BouncyCastle) is needed.

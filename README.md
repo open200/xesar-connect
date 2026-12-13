@@ -21,7 +21,7 @@ You can add Xesar-Connect to your project by including it as a dependency in you
 
 Xesar-Connect is compatible with EVVA's Xesar version 3.3 with Mqtt API version 1.37.0 see [EVVA Xesar Mqtt API](https://integrations.api.xesar.evva.com/)
 
-Xesar-Connect requires Java 17 and Kotlin 2.0 or newer and logs via the SLF4J API, so add an SLF4J implementation
+Xesar-Connect requires Java 17 and Kotlin 2.3 or newer and logs via the SLF4J API, so add an SLF4J implementation
 like `logback-classic` to see its log output.
 
 
