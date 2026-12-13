@@ -110,6 +110,19 @@ val config = Config.configureFromRestApi(
 )
 ```
 
+You can read the fingerprint of the server certificate with OpenSSL:
+
+```bash
+openssl s_client -connect xesar.example.com:8443 \
+    -servername xesar.example.com </dev/null 2>/dev/null \
+    | openssl x509 -noout -fingerprint -sha256
+```
+
+Pass the value after `Fingerprint=` (e.g. `AB:CD:...`), colons, whitespace and case are ignored.
+Alternatively, the certificate viewer of the browser shows the SHA-256 fingerprint as well. Make
+sure you really reached your Xesar server when you read the fingerprint, e.g. by comparing it on
+the server itself. When the certificate of the Xesar server is renewed, its fingerprint changes.
+
 Besides `ServerTrust.Fingerprint`, a Xesar CA (`ServerTrust.Ca`) or no verification at all
 (`ServerTrust.Insecure`, only for tests or trusted networks) can be used.
 
