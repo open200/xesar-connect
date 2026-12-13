@@ -88,7 +88,7 @@ suspend fun XesarConnect.queryIdentificationMediumByMediumIdentifier(
         queryListMedia.data.isEmpty() -> null
         queryListMedia.data.size > 1 ->
             throw MediumListSizeException(
-                "Expected exactly one element in the list with mediumIdentifier $mediumIdentifierValue, but found ${queryListMedia.data.size} elements"
+                "Expected exactly one element in the list with mediumIdentifier $mediumIdentifierValue, but found ${queryListMedia.data.size} elements",
             )
         else -> queryListMedia.data.first()
     }

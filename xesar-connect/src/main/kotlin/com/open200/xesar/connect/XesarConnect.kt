@@ -107,7 +107,7 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
                 try {
                     if (listener.filter.filter(topic, decodedMessage)) {
                         listener.messageHandler.handle(
-                            MessageHandler.Message(topic, decodedMessage)
+                            MessageHandler.Message(topic, decodedMessage),
                         )
                     }
                 } catch (e: Exception) {
@@ -291,7 +291,7 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
                             deferred.complete(loggedIn.event.token)
                         } catch (e: Exception) {
                             deferred.completeExceptionally(
-                                ConnectionFailedException("Login failed", e)
+                                ConnectionFailedException("Login failed", e),
                             )
                         }
                     }
@@ -302,8 +302,8 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
                             logger.warn("Login failed.")
                             deferred.completeExceptionally(
                                 UnauthorizedLoginAttemptException(
-                                    "Probably invalid credentials were used"
-                                )
+                                    "Probably invalid credentials were used",
+                                ),
                             )
                         }
                     }
@@ -312,7 +312,7 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
                     .publishAsync(
                         Topics.Command.LOGIN,
                         encodeCommand(
-                            Login(commandId = commandId, username = username, password = password)
+                            Login(commandId = commandId, username = username, password = password),
                         ),
                     )
                     .await()
@@ -496,7 +496,7 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
         } catch (e: TimeoutCancellationException) {
             logger.error("Timeout while waiting for $messageType response", e)
             deferred.completeExceptionally(
-                ConnectionFailedException("$messageType request timed out", e)
+                ConnectionFailedException("$messageType request timed out", e),
             )
         } catch (e: Exception) {
             logger.error("Error while waiting for $messageType response")
@@ -832,22 +832,21 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
         requestConfig: RequestConfig,
         apiErrorDeferred: CompletableDeferred<Optional<ApiError>>,
         listener: Listener,
-    ): Job =
-        coroutineScopeForSendCommand.launch {
-            logger.debug { "waiting for api error" }
-            try {
-                withTimeout(requestConfig.timeout) { apiErrorDeferred.await() }
-            } catch (e: TimeoutCancellationException) {
-                logger.debug { "timeout while waiting for api error" }
-                apiErrorDeferred.complete(Optional.empty())
-            } catch (e: Exception) {
-                logger.error { "exception while waiting for api error ${e.message.orEmpty()}" }
-                apiErrorDeferred.completeExceptionally(e)
-            } finally {
-                listener.close()
-                logger.debug { "listener closed for api error" }
-            }
+    ): Job = coroutineScopeForSendCommand.launch {
+        logger.debug { "waiting for api error" }
+        try {
+            withTimeout(requestConfig.timeout) { apiErrorDeferred.await() }
+        } catch (e: TimeoutCancellationException) {
+            logger.debug { "timeout while waiting for api error" }
+            apiErrorDeferred.complete(Optional.empty())
+        } catch (e: Exception) {
+            logger.error { "exception while waiting for api error ${e.message.orEmpty()}" }
+            apiErrorDeferred.completeExceptionally(e)
+        } finally {
+            listener.close()
+            logger.debug { "listener closed for api error" }
         }
+    }
 
     private inline fun <reified E : Event> waitingForEventAsync(
         requestConfig: RequestConfig,
@@ -855,25 +854,24 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
         eventRequired: Boolean,
         topicEvent: String,
         listener: Listener,
-    ): Job =
-        coroutineScopeForSendCommand.launch {
-            logger.debug { "waiting for event $topicEvent" }
-            try {
-                withTimeout(requestConfig.timeout) { eventDeferred.await() }
-            } catch (e: TimeoutCancellationException) {
-                logger.debug { "timeout while waiting for event $topicEvent" }
-                completeWithSpecificException(
-                    getTypeOfExceptionDependingOnEventRequired(eventRequired, topicEvent, e),
-                    listOf(eventDeferred),
-                )
-            } catch (e: Exception) {
-                logger.error { "exception while waiting for event $topicEvent" }
-                completeWithSpecificException(e, listOf(eventDeferred))
-            } finally {
-                listener.close()
-                logger.debug { "listener closed for $topicEvent" }
-            }
+    ): Job = coroutineScopeForSendCommand.launch {
+        logger.debug { "waiting for event $topicEvent" }
+        try {
+            withTimeout(requestConfig.timeout) { eventDeferred.await() }
+        } catch (e: TimeoutCancellationException) {
+            logger.debug { "timeout while waiting for event $topicEvent" }
+            completeWithSpecificException(
+                getTypeOfExceptionDependingOnEventRequired(eventRequired, topicEvent, e),
+                listOf(eventDeferred),
+            )
+        } catch (e: Exception) {
+            logger.error { "exception while waiting for event $topicEvent" }
+            completeWithSpecificException(e, listOf(eventDeferred))
+        } finally {
+            listener.close()
+            logger.debug { "listener closed for $topicEvent" }
         }
+    }
 
     private inline fun <reified C : Command> registerApiErrorListener(
         command: C,
@@ -902,7 +900,7 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
                 eventDeferred.complete(apiEvent.event)
             } catch (e: Exception) {
                 eventDeferred.completeExceptionally(
-                    e as? ParsingException ?: ParsingException("Couldn't handle $topicEvent", e)
+                    e as? ParsingException ?: ParsingException("Couldn't handle $topicEvent", e),
                 )
             }
         }
@@ -918,7 +916,7 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
                     HttpErrorException(
                         "HTTP error code: ${apiError.error} ${apiError.reason.orEmpty()}",
                         apiError.error,
-                    )
+                    ),
                 )
             } catch (e: Exception) {
                 deferred.completeExceptionally(e)
@@ -1024,17 +1022,16 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
                 !connectionChannel.isClosedForSend &&
                 client.isConnected()
         ) {
-            val job =
-                coroutineScopeForSendCommand.launch {
-                    try {
-                        logoutAsync().await()
-                        logger.debug { "logout completed" }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        logger.warn(e) { "logout failed" }
-                    }
+            val job = coroutineScopeForSendCommand.launch {
+                try {
+                    logoutAsync().await()
+                    logger.debug { "logout completed" }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    logger.warn(e) { "logout failed" }
                 }
+            }
             job.join()
         }
         try {
@@ -1048,7 +1045,7 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
     }
 
     internal suspend inline fun <reified T : QueryListResource> handleQueryListFunction(
-        queryListAsyncFunction: () -> Deferred<QueryList.Response<T>>
+        queryListAsyncFunction: () -> Deferred<QueryList.Response<T>>,
     ): QueryList.Response<T> {
         try {
             return queryListAsyncFunction.invoke().await()
@@ -1061,7 +1058,7 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
     }
 
     internal suspend inline fun <reified T : QueryElementResource> handleQueryElementFunction(
-        queryElementAsyncFunction: () -> Deferred<T>
+        queryElementAsyncFunction: () -> Deferred<T>,
     ): T? {
         try {
             return queryElementAsyncFunction.invoke().await()
@@ -1111,7 +1108,7 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
                             Topics.Event.UNAUTHORIZED_LOGIN_ATTEMPT,
                             Topics.Event.LOGGED_OUT,
                             Topics.Event.error(config.apiProperties.userId),
-                        )
+                        ),
                     )
                     .await()
                 if (userCredentials != null) {
@@ -1122,7 +1119,7 @@ class XesarConnect(private val client: IXesarMqttClient, val config: Config) {
                     deferred.complete(api)
                 } else {
                     deferred.completeExceptionally(
-                        ConnectionFailedException("Neither token nor credentials provided")
+                        ConnectionFailedException("Neither token nor credentials provided"),
                     )
                 }
             } catch (e: Exception) {

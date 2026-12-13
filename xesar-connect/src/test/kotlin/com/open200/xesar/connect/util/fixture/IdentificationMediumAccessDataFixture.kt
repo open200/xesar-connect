@@ -27,7 +27,7 @@ object IdentificationMediumAccessDataFixture {
                                         bleMac = "00:1B:44:11:3A:B7",
                                         name = "ServerRoom",
                                     ),
-                                )
+                                ),
                         ),
                     officeMode = true,
                     t = "MobileIdentificationMedium",

@@ -27,82 +27,87 @@ import org.eclipse.paho.client.mqttv3.MqttAsyncClient
  * that is why the whole cause chain is checked for the original SerializationException.
  */
 class QueryWithUnparsableResultTest :
-    FunSpec({
-        val requestId = UUID.fromString("00000000-1281-40ae-89d7-5c541d77a757")
-        val userId = UUID.fromString("faf3d0c4-1281-40ae-89d7-5c541d77a757")
+    FunSpec(
+        {
+            val requestId = UUID.fromString("00000000-1281-40ae-89d7-5c541d77a757")
+            val userId = UUID.fromString("faf3d0c4-1281-40ae-89d7-5c541d77a757")
 
-        fun TestScope.createApi(xesarMqttClientMock: XesarMqttClient): XesarConnect {
-            coEvery { xesarMqttClientMock.publishAsync(Topics.Query.REQUEST, any(), any()) } returns
-                CompletableDeferred<Unit>().apply { complete(Unit) }
+            fun TestScope.createApi(xesarMqttClientMock: XesarMqttClient): XesarConnect {
+                coEvery {
+                    xesarMqttClientMock.publishAsync(Topics.Query.REQUEST, any(), any())
+                } returns CompletableDeferred<Unit>().apply { complete(Unit) }
 
-            val configMock = mockk<Config>()
-            coEvery { configMock.dispatcherForCommandsAndCleanUp } returns
-                StandardTestDispatcher(testScheduler)
-            coEvery { configMock.uuidGenerator.generateId() }.returns(requestId)
-            coEvery { configMock.apiProperties } returns
-                Config.ApiProperties(
-                    hostname = "hostname",
-                    port = "1883",
-                    userId = userId,
-                    token = "aToken",
-                )
-            return XesarConnect(xesarMqttClientMock, configMock).apply {
-                token = configMock.apiProperties.token!!
-            }
-        }
-
-        fun Throwable.hasCauseOfType(type: Class<out Throwable>): Boolean =
-            generateSequence(cause) { it.cause }.any { type.isInstance(it) }
-
-        test("query a list with an unparsable result throws a ParsingException with the cause") {
-            runTest {
-                val mqttAsyncClient = mockk<MqttAsyncClient>()
-                coEvery { mqttAsyncClient.setCallback(any()) } returns Unit
-                val xesarMqttClientMock = spyk(XesarMqttClient(mqttAsyncClient))
-                val api = createApi(xesarMqttClientMock)
-
-                val result = async { runCatching { api.queryEvvaComponents() } }
-                runCurrent()
-
-                xesarMqttClientMock.onMessage(
-                    Topics.Query.result(userId),
-                    ("{\"requestId\":\"$requestId\",\"response\":{\"data\":[{\"componentType\":\"WallReader\"}],\"totalCount\":1,\"filterCount\":1}}")
-                        .encodeToByteArray(),
-                )
-
-                val exception =
-                    result.await().exceptionOrNull().shouldBeInstanceOf<ParsingException>()
-                exception.hasCauseOfType(SerializationException::class.java).shouldBeTrue()
-            }
-        }
-
-        test(
-            "query an element with an unparsable result throws a ParsingException with the cause"
-        ) {
-            runTest {
-                val mqttAsyncClient = mockk<MqttAsyncClient>()
-                coEvery { mqttAsyncClient.setCallback(any()) } returns Unit
-                val xesarMqttClientMock = spyk(XesarMqttClient(mqttAsyncClient))
-                val api = createApi(xesarMqttClientMock)
-
-                val result = async {
-                    runCatching {
-                        api.queryEvvaComponentById(
-                            UUID.fromString("497f6eca-6276-4993-bfeb-53cbbbba6f08")
-                        )
-                    }
+                val configMock = mockk<Config>()
+                coEvery { configMock.dispatcherForCommandsAndCleanUp } returns
+                    StandardTestDispatcher(testScheduler)
+                coEvery { configMock.uuidGenerator.generateId() }.returns(requestId)
+                coEvery { configMock.apiProperties } returns
+                    Config.ApiProperties(
+                        hostname = "hostname",
+                        port = "1883",
+                        userId = userId,
+                        token = "aToken",
+                    )
+                return XesarConnect(xesarMqttClientMock, configMock).apply {
+                    token = configMock.apiProperties.token!!
                 }
-                runCurrent()
-
-                xesarMqttClientMock.onMessage(
-                    Topics.Query.result(userId),
-                    ("{\"requestId\":\"$requestId\",\"response\":{\"componentType\":\"WallReader\"}}")
-                        .encodeToByteArray(),
-                )
-
-                val exception =
-                    result.await().exceptionOrNull().shouldBeInstanceOf<ParsingException>()
-                exception.hasCauseOfType(SerializationException::class.java).shouldBeTrue()
             }
-        }
-    })
+
+            fun Throwable.hasCauseOfType(type: Class<out Throwable>): Boolean =
+                generateSequence(cause) { it.cause }.any { type.isInstance(it) }
+
+            test(
+                "query a list with an unparsable result throws a ParsingException with the cause",
+            ) {
+                runTest {
+                    val mqttAsyncClient = mockk<MqttAsyncClient>()
+                    coEvery { mqttAsyncClient.setCallback(any()) } returns Unit
+                    val xesarMqttClientMock = spyk(XesarMqttClient(mqttAsyncClient))
+                    val api = createApi(xesarMqttClientMock)
+
+                    val result = async { runCatching { api.queryEvvaComponents() } }
+                    runCurrent()
+
+                    xesarMqttClientMock.onMessage(
+                        Topics.Query.result(userId),
+                        ("{\"requestId\":\"$requestId\",\"response\":{\"data\":[{\"componentType\":\"WallReader\"}],\"totalCount\":1,\"filterCount\":1}}")
+                            .encodeToByteArray(),
+                    )
+
+                    val exception =
+                        result.await().exceptionOrNull().shouldBeInstanceOf<ParsingException>()
+                    exception.hasCauseOfType(SerializationException::class.java).shouldBeTrue()
+                }
+            }
+
+            test(
+                "query an element with an unparsable result throws a ParsingException with the cause",
+            ) {
+                runTest {
+                    val mqttAsyncClient = mockk<MqttAsyncClient>()
+                    coEvery { mqttAsyncClient.setCallback(any()) } returns Unit
+                    val xesarMqttClientMock = spyk(XesarMqttClient(mqttAsyncClient))
+                    val api = createApi(xesarMqttClientMock)
+
+                    val result = async {
+                        runCatching {
+                            api.queryEvvaComponentById(
+                                UUID.fromString("497f6eca-6276-4993-bfeb-53cbbbba6f08"),
+                            )
+                        }
+                    }
+                    runCurrent()
+
+                    xesarMqttClientMock.onMessage(
+                        Topics.Query.result(userId),
+                        ("{\"requestId\":\"$requestId\",\"response\":{\"componentType\":\"WallReader\"}}")
+                            .encodeToByteArray(),
+                    )
+
+                    val exception =
+                        result.await().exceptionOrNull().shouldBeInstanceOf<ParsingException>()
+                    exception.hasCauseOfType(SerializationException::class.java).shouldBeTrue()
+                }
+            }
+        },
+    )

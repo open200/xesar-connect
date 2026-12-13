@@ -16,46 +16,48 @@ import io.mockk.every
 import kotlinx.coroutines.test.runTest
 
 class CheckConnectionTest :
-    FunSpec({
-        test("checkConnectionAsync succeeds when Xesar answers the query") {
-            runTest {
-                val harness = MockedXesarConnect(this)
-                every { harness.client.isConnected() } returns true
-                harness.respondTo(Topics.Query.REQUEST) {
-                    emitQueryResult(
-                        encodeQueryList(
-                            QueryList(commandId, QueryList.Response(emptyList<Person>(), 0, 0))
+    FunSpec(
+        {
+            test("checkConnectionAsync succeeds when Xesar answers the query") {
+                runTest {
+                    val harness = MockedXesarConnect(this)
+                    every { harness.client.isConnected() } returns true
+                    harness.respondTo(Topics.Query.REQUEST) {
+                        emitQueryResult(
+                            encodeQueryList(
+                                QueryList(commandId, QueryList.Response(emptyList<Person>(), 0, 0)),
+                            ),
                         )
-                    )
+                    }
+
+                    harness.api.checkConnectionAsync().isSuccess shouldBe true
+
+                    harness.publishedPayload(Topics.Query.REQUEST).shouldContain("\"pageLimit\":1")
                 }
-
-                harness.api.checkConnectionAsync().isSuccess shouldBe true
-
-                harness.publishedPayload(Topics.Query.REQUEST).shouldContain("\"pageLimit\":1")
             }
-        }
 
-        test("checkConnectionAsync fails when the client is not connected") {
-            runTest {
-                val harness = MockedXesarConnect(this)
-                every { harness.client.isConnected() } returns false
+            test("checkConnectionAsync fails when the client is not connected") {
+                runTest {
+                    val harness = MockedXesarConnect(this)
+                    every { harness.client.isConnected() } returns false
 
-                harness.api
-                    .checkConnectionAsync()
-                    .exceptionOrNull()
-                    .shouldBeInstanceOf<ConnectionFailedException>()
+                    harness.api
+                        .checkConnectionAsync()
+                        .exceptionOrNull()
+                        .shouldBeInstanceOf<ConnectionFailedException>()
+                }
             }
-        }
 
-        test("checkConnectionAsync fails when Xesar doesn't answer") {
-            runTest {
-                val harness = MockedXesarConnect(this)
-                every { harness.client.isConnected() } returns true
+            test("checkConnectionAsync fails when Xesar doesn't answer") {
+                runTest {
+                    val harness = MockedXesarConnect(this)
+                    every { harness.client.isConnected() } returns true
 
-                harness.api
-                    .checkConnectionAsync(XesarConnect.RequestConfig(timeout = 100))
-                    .exceptionOrNull()
-                    .shouldBeInstanceOf<ConnectionFailedException>()
+                    harness.api
+                        .checkConnectionAsync(XesarConnect.RequestConfig(timeout = 100))
+                        .exceptionOrNull()
+                        .shouldBeInstanceOf<ConnectionFailedException>()
+                }
             }
-        }
-    })
+        },
+    )

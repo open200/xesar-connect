@@ -100,6 +100,6 @@ data class InstallationPointCreated(
     @Serializable
     data class CalendarData(
         var calendars: Map<Int, List<@Serializable(with = LocalDateSerializer::class) LocalDate>>? =
-            null
+            null,
     )
 }

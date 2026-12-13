@@ -6,14 +6,16 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 
 class TopicFilterTest :
-    FunSpec({
-        val topic = listOf("topic", "session")
+    FunSpec(
+        {
+            val topic = listOf("topic", "session")
 
-        test("should return true when topic is valid") {
-            TopicFilter(topic).filter("topic", "{\"commandId\":\"$topic\"}").shouldBeTrue()
-        }
+            test("should return true when topic is valid") {
+                TopicFilter(topic).filter("topic", "{\"commandId\":\"$topic\"}").shouldBeTrue()
+            }
 
-        test("should return false when topic is invalid") {
-            TopicFilter(topic).filter("query", "{\"comamndId\":\"$topic\"}").shouldBeFalse()
-        }
-    })
+            test("should return false when topic is invalid") {
+                TopicFilter(topic).filter("query", "{\"comamndId\":\"$topic\"}").shouldBeFalse()
+            }
+        },
+    )

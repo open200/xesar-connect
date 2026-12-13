@@ -12,40 +12,12 @@ import io.kotest.matchers.equals.shouldBeEqual
 import java.util.*
 
 class PersonElementTest :
-    FunSpec({
-        val person =
-            QueryElement(UUID.fromString("00000000-1281-42c0-9a15-c5844850c748"), personFixture)
+    FunSpec(
+        {
+            val person =
+                QueryElement(UUID.fromString("00000000-1281-42c0-9a15-c5844850c748"), personFixture)
 
-        val personString =
-            "{\"requestId\":\"00000000-1281-42c0-9a15-c5844850c748\"," +
-                "\"response\":{" +
-                "\"id\":\"0d92657f-a5dd-489b-a788-4306815c5641\"," +
-                "\"partitionId\":\"7ae501f7-173e-43e5-842c-662b44720734\"," +
-                "\"firstName\":\"firstname String\"," +
-                "\"lastName\":\"lastname String\"," +
-                "\"identifier\":\"1234\"," +
-                "\"personalReferenceDuration\":{\"logMode\":\"dontSave\",\"days\":0}," +
-                "\"disengagePeriod\":\"SHORT\"," +
-                "\"identificationMediaCount\":0," +
-                "\"outdatedMedia\":true," +
-                "\"externalId\":\"123\"," +
-                "\"external\":false,\"defaultAuthorizationProfile\":null,\"zones\":[],\"installationPoints\":[],\"defaultAuthorizationProfileId\":null," +
-                "\"entityMetadata\":[]}}"
-
-        test("encoding QueryResponseElement for a person") {
-            val personEncoded = encodeQueryElement(person)
-
-            personEncoded.shouldBeEqual(personString)
-        }
-
-        test("decoding QueryResponseElement for a person") {
-            val personsDecoded = decodeQueryElement<Person>(personString)
-
-            personsDecoded.shouldBeEqual(person)
-        }
-
-        test("decoding QueryResponseElement for a person with additional properties") {
-            val personWithAdditionalProperties =
+            val personString =
                 "{\"requestId\":\"00000000-1281-42c0-9a15-c5844850c748\"," +
                     "\"response\":{" +
                     "\"id\":\"0d92657f-a5dd-489b-a788-4306815c5641\"," +
@@ -58,16 +30,46 @@ class PersonElementTest :
                     "\"identificationMediaCount\":0," +
                     "\"outdatedMedia\":true," +
                     "\"externalId\":\"123\"," +
-                    "\"additionalProperties\":\"additional Information\"," +
                     "\"external\":false,\"defaultAuthorizationProfile\":null,\"zones\":[],\"installationPoints\":[],\"defaultAuthorizationProfileId\":null," +
                     "\"entityMetadata\":[]}}"
 
-            val personsDecoded = decodeQueryElement<Person>(personWithAdditionalProperties)
+            test("encoding QueryResponseElement for a person") {
+                val personEncoded = encodeQueryElement(person)
 
-            personsDecoded.shouldBeEqual(person)
-        }
+                personEncoded.shouldBeEqual(personString)
+            }
 
-        test("decoding QueryResponseElement for a person should throw a Parsing exception") {
-            shouldThrow<ParsingException> { decodeQueryElement<Person>("personString") }
-        }
-    })
+            test("decoding QueryResponseElement for a person") {
+                val personsDecoded = decodeQueryElement<Person>(personString)
+
+                personsDecoded.shouldBeEqual(person)
+            }
+
+            test("decoding QueryResponseElement for a person with additional properties") {
+                val personWithAdditionalProperties =
+                    "{\"requestId\":\"00000000-1281-42c0-9a15-c5844850c748\"," +
+                        "\"response\":{" +
+                        "\"id\":\"0d92657f-a5dd-489b-a788-4306815c5641\"," +
+                        "\"partitionId\":\"7ae501f7-173e-43e5-842c-662b44720734\"," +
+                        "\"firstName\":\"firstname String\"," +
+                        "\"lastName\":\"lastname String\"," +
+                        "\"identifier\":\"1234\"," +
+                        "\"personalReferenceDuration\":{\"logMode\":\"dontSave\",\"days\":0}," +
+                        "\"disengagePeriod\":\"SHORT\"," +
+                        "\"identificationMediaCount\":0," +
+                        "\"outdatedMedia\":true," +
+                        "\"externalId\":\"123\"," +
+                        "\"additionalProperties\":\"additional Information\"," +
+                        "\"external\":false,\"defaultAuthorizationProfile\":null,\"zones\":[],\"installationPoints\":[],\"defaultAuthorizationProfileId\":null," +
+                        "\"entityMetadata\":[]}}"
+
+                val personsDecoded = decodeQueryElement<Person>(personWithAdditionalProperties)
+
+                personsDecoded.shouldBeEqual(person)
+            }
+
+            test("decoding QueryResponseElement for a person should throw a Parsing exception") {
+                shouldThrow<ParsingException> { decodeQueryElement<Person>("personString") }
+            }
+        },
+    )

@@ -56,7 +56,7 @@ internal class XesarRestClient(baseUrl: String, private val options: RestApiOpti
         val response = send(request)
         if (response.statusCode() == 401 || response.statusCode() == 403) {
             throw UnauthorizedLoginAttemptException(
-                "Login at the Xesar REST API failed with HTTP ${response.statusCode()}"
+                "Login at the Xesar REST API failed with HTTP ${response.statusCode()}",
             )
         }
         return decode<LoginResponse>(checkSuccess(response, "Login")).token
@@ -177,7 +177,7 @@ internal class XesarRestClient(baseUrl: String, private val options: RestApiOpti
                         .joinToString("") { "%02x".format(it) }
                 if (actual != expected) {
                     throw CertificateException(
-                        "The fingerprint of the server certificate ($actual) doesn't match"
+                        "The fingerprint of the server certificate ($actual) doesn't match",
                     )
                 }
             }
@@ -190,7 +190,7 @@ internal class XesarRestClient(baseUrl: String, private val options: RestApiOpti
      * otherwise only be possible JVM-wide.
      */
     private class ServerCheckTrustManager(
-        private val check: (chain: Array<out X509Certificate>, authType: String?) -> Unit
+        private val check: (chain: Array<out X509Certificate>, authType: String?) -> Unit,
     ) : X509ExtendedTrustManager() {
 
         override fun checkServerTrusted(chain: Array<out X509Certificate>, authType: String?) =

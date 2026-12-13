@@ -13,41 +13,43 @@ import java.util.*
 import kotlinx.coroutines.test.runTest
 
 class ChangeCalendarTest :
-    FunSpec({
-        test("change calendar") {
-            runTest {
-                val harness = MockedXesarConnect(this)
-                harness.respondTo(Topics.Command.CHANGE_CALENDAR) {
-                    val apiEvent =
-                        ApiEvent(
-                            UUID.fromString("00000000-1281-40ae-89d7-5c541d77a757"),
-                            CalendarChanged(
-                                "calendarName",
-                                123,
-                                listOf(LocalDate.parse("2018-02-25")),
+    FunSpec(
+        {
+            test("change calendar") {
+                runTest {
+                    val harness = MockedXesarConnect(this)
+                    harness.respondTo(Topics.Command.CHANGE_CALENDAR) {
+                        val apiEvent =
+                            ApiEvent(
+                                UUID.fromString("00000000-1281-40ae-89d7-5c541d77a757"),
+                                CalendarChanged(
+                                    "calendarName",
+                                    123,
+                                    listOf(LocalDate.parse("2018-02-25")),
+                                    UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd"),
+                                ),
+                            )
+
+                        emitMessage(Topics.Event.CALENDAR_CHANGED, encodeEvent(apiEvent))
+                    }
+
+                    val api = harness.api
+                    val result =
+                        api.changeCalendarAsync(
                                 UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd"),
-                            ),
-                        )
+                                "calendarName",
+                                specialDays = listOf(LocalDate.parse("2018-02-25")),
+                            )
+                            .await()
+                    result.name.shouldBeEqual("calendarName")
+                    result.id.shouldBeEqual(UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd"))
 
-                    emitMessage(Topics.Event.CALENDAR_CHANGED, encodeEvent(apiEvent))
+                    harness
+                        .publishedPayload(Topics.Command.CHANGE_CALENDAR)
+                        .shouldBeEqual(
+                            "{\"commandId\":\"00000000-1281-40ae-89d7-5c541d77a757\",\"name\":\"calendarName\",\"specialDays\":[\"2018-02-25\"],\"id\":\"43edc7cf-80ab-4486-86db-41cda2c7a2cd\",\"token\":\"JDJhJDEwJDFSNEljZ2FaRUNXUXBTQ25XN05KbE9qRzFHQ1VjMzkvWTBVcFpZb1M4Vmt0dnJYZ0tJVFBx\"}",
+                        )
                 }
-
-                val api = harness.api
-                val result =
-                    api.changeCalendarAsync(
-                            UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd"),
-                            "calendarName",
-                            specialDays = listOf(LocalDate.parse("2018-02-25")),
-                        )
-                        .await()
-                result.name.shouldBeEqual("calendarName")
-                result.id.shouldBeEqual(UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd"))
-
-                harness
-                    .publishedPayload(Topics.Command.CHANGE_CALENDAR)
-                    .shouldBeEqual(
-                        "{\"commandId\":\"00000000-1281-40ae-89d7-5c541d77a757\",\"name\":\"calendarName\",\"specialDays\":[\"2018-02-25\"],\"id\":\"43edc7cf-80ab-4486-86db-41cda2c7a2cd\",\"token\":\"JDJhJDEwJDFSNEljZ2FaRUNXUXBTQ25XN05KbE9qRzFHQ1VjMzkvWTBVcFpZb1M4Vmt0dnJYZ0tJVFBx\"}"
-                    )
             }
-        }
-    })
+        },
+    )

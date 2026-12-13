@@ -10,52 +10,59 @@ import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.assertThrows
 
 class LocalDateTimeSerializerTest :
-    FunSpec({
-        val localDateTimeSerializer = LocalDateTimeSerializer
+    FunSpec(
+        {
+            val localDateTimeSerializer = LocalDateTimeSerializer
 
-        val dateStringWithMilliSecond = "2023-07-05T15:22:13.509"
+            val dateStringWithMilliSecond = "2023-07-05T15:22:13.509"
 
-        val localDateTimeWithMilliSecond = LocalDateTime.parse(dateStringWithMilliSecond)
+            val localDateTimeWithMilliSecond = LocalDateTime.parse(dateStringWithMilliSecond)
 
-        test("serialize LocalDateTime with milliseconds should return correct String") {
-            val localDateTimeEncoded =
-                Json.encodeToString(localDateTimeSerializer, localDateTimeWithMilliSecond)
+            test("serialize LocalDateTime with milliseconds should return correct String") {
+                val localDateTimeEncoded =
+                    Json.encodeToString(localDateTimeSerializer, localDateTimeWithMilliSecond)
 
-            localDateTimeEncoded shouldBeEqual "\"$dateStringWithMilliSecond\""
-        }
-
-        test("deserialize LocalDateTime with milliseconds should return correct LocalDateTime") {
-            val localDateTimeDecoded =
-                Json.decodeFromString(localDateTimeSerializer, "\"$dateStringWithMilliSecond\"")
-
-            localDateTimeDecoded shouldBeEqual localDateTimeWithMilliSecond
-        }
-
-        test("serialize LocalDateTime should throw an exception") {
-            assertThrows<DateTimeParseException> {
-                Json.encodeToString(localDateTimeSerializer, LocalDateTime.parse("invalid"))
+                localDateTimeEncoded shouldBeEqual "\"$dateStringWithMilliSecond\""
             }
-        }
 
-        test("deserialize LocalDateTime should throw an exception") {
-            assertThrows<IllegalArgumentException>() {
-                Json.decodeFromString(localDateTimeSerializer, "invalid")
+            test(
+                "deserialize LocalDateTime with milliseconds should return correct LocalDateTime",
+            ) {
+                val localDateTimeDecoded =
+                    Json.decodeFromString(localDateTimeSerializer, "\"$dateStringWithMilliSecond\"")
+
+                localDateTimeDecoded shouldBeEqual localDateTimeWithMilliSecond
             }
-        }
 
-        val dateString2 = "2023-07-05T15:20:00"
-        val localDateTime2 = LocalDateTime.parse(dateString2)
+            test("serialize LocalDateTime should throw an exception") {
+                assertThrows<DateTimeParseException> {
+                    Json.encodeToString(localDateTimeSerializer, LocalDateTime.parse("invalid"))
+                }
+            }
 
-        test("serialize LocalDateTime without milliseconds should return correct String") {
-            val localDateTimeEncoded = Json.encodeToString(localDateTimeSerializer, localDateTime2)
+            test("deserialize LocalDateTime should throw an exception") {
+                assertThrows<IllegalArgumentException>() {
+                    Json.decodeFromString(localDateTimeSerializer, "invalid")
+                }
+            }
 
-            localDateTimeEncoded shouldBeEqual "\"$dateString2\""
-        }
+            val dateString2 = "2023-07-05T15:20:00"
+            val localDateTime2 = LocalDateTime.parse(dateString2)
 
-        test("deserialize LocalDateTime without milliseconds should return correct LocalDateTime") {
-            val localDateTimeDecoded =
-                Json.decodeFromString(localDateTimeSerializer, "\"$dateString2\"")
+            test("serialize LocalDateTime without milliseconds should return correct String") {
+                val localDateTimeEncoded =
+                    Json.encodeToString(localDateTimeSerializer, localDateTime2)
 
-            localDateTimeDecoded shouldBeEqual localDateTime2
-        }
-    })
+                localDateTimeEncoded shouldBeEqual "\"$dateString2\""
+            }
+
+            test(
+                "deserialize LocalDateTime without milliseconds should return correct LocalDateTime",
+            ) {
+                val localDateTimeDecoded =
+                    Json.decodeFromString(localDateTimeSerializer, "\"$dateString2\"")
+
+                localDateTimeDecoded shouldBeEqual localDateTime2
+            }
+        },
+    )

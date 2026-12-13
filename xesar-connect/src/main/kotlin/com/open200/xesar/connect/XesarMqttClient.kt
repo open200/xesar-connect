@@ -72,7 +72,7 @@ class XesarMqttClient(private val client: MqttAsyncClient) : IXesarMqttClient {
                         "Received MQTT 'delivery complete' message of topic: ${token?.topics?.joinToString(",")}"
                     }
                 }
-            }
+            },
         )
     }
 
@@ -149,7 +149,7 @@ class XesarMqttClient(private val client: MqttAsyncClient) : IXesarMqttClient {
 
                     override fun onFailure(asyncActionToken: IMqttToken?, exception: Throwable?) {
                         deferredResult.completeExceptionally(
-                            connectionFailedException("Publishing failed", exception)
+                            connectionFailedException("Publishing failed", exception),
                         )
                     }
                 },
@@ -279,7 +279,7 @@ class XesarMqttClient(private val client: MqttAsyncClient) : IXesarMqttClient {
                             connectionFailedException(
                                 "Could not connect to MQTT Instance",
                                 exception,
-                            )
+                            ),
                         )
                     }
                 },

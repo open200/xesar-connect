@@ -14,43 +14,45 @@ import java.util.*
 import kotlinx.coroutines.test.runTest
 
 class ChangeOfficeModeTimeProfileTest :
-    FunSpec({
-        test("change office mode time profile") {
-            runTest {
-                val harness = MockedXesarConnect(this)
-                harness.respondTo(Topics.Command.CHANGE_OFFICE_MODE_TIME_PROFILE) {
-                    val apiEvent =
-                        ApiEvent(
-                            UUID.fromString("00000000-1281-40ae-89d7-5c541d77a757"),
-                            OfficeModeTimeProfileChanged(
-                                id = UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd"),
-                                name = "name",
+    FunSpec(
+        {
+            test("change office mode time profile") {
+                runTest {
+                    val harness = MockedXesarConnect(this)
+                    harness.respondTo(Topics.Command.CHANGE_OFFICE_MODE_TIME_PROFILE) {
+                        val apiEvent =
+                            ApiEvent(
+                                UUID.fromString("00000000-1281-40ae-89d7-5c541d77a757"),
+                                OfficeModeTimeProfileChanged(
+                                    id = UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd"),
+                                    name = "name",
+                                    timeSeries = TimeProfileFixture.timeSeries,
+                                ),
+                            )
+
+                        emitMessage(
+                            Topics.Event.OFFICE_MODE_TIME_PROFILE_CHANGED,
+                            encodeEvent(apiEvent),
+                        )
+                    }
+
+                    val api = harness.api
+                    val result =
+                        api.changeOfficeModeTimeProfileAsync(
+                                UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd"),
+                                "name",
                                 timeSeries = TimeProfileFixture.timeSeries,
-                            ),
-                        )
+                            )
+                            .await()
+                    result.id.shouldBe(UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd"))
+                    result.timeSeries.shouldBe(TimeProfileFixture.timeSeries)
 
-                    emitMessage(
-                        Topics.Event.OFFICE_MODE_TIME_PROFILE_CHANGED,
-                        encodeEvent(apiEvent),
-                    )
+                    harness
+                        .publishedPayload(Topics.Command.CHANGE_OFFICE_MODE_TIME_PROFILE)
+                        .shouldBeEqual(
+                            "{\"commandId\":\"00000000-1281-40ae-89d7-5c541d77a757\",\"id\":\"43edc7cf-80ab-4486-86db-41cda2c7a2cd\",\"name\":\"name\",\"description\":null,\"timeSeries\":[{\"times\":[{\"start\":\"14:15:00\",\"end\":\"14:15:00\"}],\"days\":[\"MONDAY\"]}],\"exceptionTimeSeries\":[],\"exceptionTimePointSeries\":[],\"timePointSeries\":[],\"token\":\"JDJhJDEwJDFSNEljZ2FaRUNXUXBTQ25XN05KbE9qRzFHQ1VjMzkvWTBVcFpZb1M4Vmt0dnJYZ0tJVFBx\"}",
+                        )
                 }
-
-                val api = harness.api
-                val result =
-                    api.changeOfficeModeTimeProfileAsync(
-                            UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd"),
-                            "name",
-                            timeSeries = TimeProfileFixture.timeSeries,
-                        )
-                        .await()
-                result.id.shouldBe(UUID.fromString("43edc7cf-80ab-4486-86db-41cda2c7a2cd"))
-                result.timeSeries.shouldBe(TimeProfileFixture.timeSeries)
-
-                harness
-                    .publishedPayload(Topics.Command.CHANGE_OFFICE_MODE_TIME_PROFILE)
-                    .shouldBeEqual(
-                        "{\"commandId\":\"00000000-1281-40ae-89d7-5c541d77a757\",\"id\":\"43edc7cf-80ab-4486-86db-41cda2c7a2cd\",\"name\":\"name\",\"description\":null,\"timeSeries\":[{\"times\":[{\"start\":\"14:15:00\",\"end\":\"14:15:00\"}],\"days\":[\"MONDAY\"]}],\"exceptionTimeSeries\":[],\"exceptionTimePointSeries\":[],\"timePointSeries\":[],\"token\":\"JDJhJDEwJDFSNEljZ2FaRUNXUXBTQ25XN05KbE9qRzFHQ1VjMzkvWTBVcFpZb1M4Vmt0dnJYZ0tJVFBx\"}"
-                    )
             }
-        }
-    })
+        },
+    )

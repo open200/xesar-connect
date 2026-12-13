@@ -19,7 +19,7 @@ import kotlinx.coroutines.CancellationException
  *   e.g. a [ConnectionFailedException] if the client is not connected or the query timed out.
  */
 suspend fun XesarConnect.checkConnectionAsync(
-    requestConfig: XesarConnect.RequestConfig = buildRequestConfig()
+    requestConfig: XesarConnect.RequestConfig = buildRequestConfig(),
 ): Result<Unit> {
     if (!isConnected()) {
         return Result.failure(ConnectionFailedException("Not connected to the MQTT broker"))
