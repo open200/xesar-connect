@@ -200,8 +200,10 @@ Commit message format:
 ## Key Dependencies
 
 - MQTT: Eclipse Paho (`org.eclipse.paho.client.mqttv3`)
-- Kotlin 2.4 (consumers need Kotlin 2.3+, as kotlinx-serialization 1.13 pulls in the 2.4 stdlib)
-- Serialization: `kotlinx-serialization-json`
+- Kotlin 2.4 (consumers need Kotlin 2.3+, as the library pulls in the 2.4 stdlib)
+- Serialization: `kotlinx-serialization-json` (`api` dependency, `@Serializable` is part of the public API)
+    - Keep it at the version Spring Boot manages (`kotlin-serialization.version`, currently 1.11.0),
+      otherwise Spring consumers get it silently downgraded and may fail at runtime
 - Coroutines: `kotlinx-coroutines-core` (`api` dependency, it's part of the public API)
 - Logging: SLF4J API, with the lazy helpers in `utils/Logging.kt` (`log.debug { "..." }`)
     - Consumers must add an SLF4J implementation like logback for actual output
