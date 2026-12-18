@@ -19,7 +19,7 @@ Simply add the following to your `build.gradle.kts` file:
 
 ```kotlin
 dependencies {
-    implementation("com.open200:xesar-connect:2.2.0")
+    implementation("com.open200:xesar-connect:3.0.0")
 }
 ```
 
