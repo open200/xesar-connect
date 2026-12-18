@@ -28,7 +28,9 @@ repositories {
 }
 
 val kotlinxVersion: String = "1.11.0"
-val kotlinxSerializationVersion: String = "1.13.0"
+// Kept at the version Spring Boot 4.x manages (kotlin-serialization.version), so that consumers
+// using Spring's dependency management do not get a version older than the one we compile against
+val kotlinxSerializationVersion: String = "1.11.0"
 val slf4jVersion: String = "2.0.20"
 val kotestVersion: String = "6.2.7"
 val logbackVersion: String = "1.5.38"
@@ -39,9 +41,10 @@ val testcontainersVersion: String = "2.0.5"
 dependencies {
     implementation("org.eclipse.paho:org.eclipse.paho.client.mqttv3:$pahoVersion")
     implementation("org.slf4j:slf4j-api:$slf4jVersion")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$kotlinxSerializationVersion")
     // Deferred and Flow are part of the public API
     api("org.jetbrains.kotlinx:kotlinx-coroutines-core:$kotlinxVersion")
+    // @Serializable annotations (also as type annotations) are part of the public API
+    api("org.jetbrains.kotlinx:kotlinx-serialization-json:$kotlinxSerializationVersion")
 
     testImplementation(kotlin("test"))
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:$kotlinxVersion")
