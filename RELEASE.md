@@ -37,9 +37,20 @@ signing.secretKeyRingFile=/Users/<you>/.gnupg/secring.gpg
 
 ## Release Process
 
-### 1. Check and Set the Release Version
+`main` is protected, so a release goes through a pull request from a `release/vX.Y.Z` branch.
+The examples below release `2.2.0`.
 
-First, check the current version in `gradle.properties`. It should look like this:
+### 1. Update main and Create the Release Branch
+
+```bash
+git checkout main
+git pull
+git checkout -b release/v2.2.0
+```
+
+### 2. Set the Release Version
+
+Check the current version in `gradle.properties`. It should look like this:
 
 ```properties
 version=2.2.0-SNAPSHOT
@@ -51,33 +62,46 @@ Remove the `-SNAPSHOT` suffix to set the release version:
 version=2.2.0
 ```
 
-Update the README.md with the new to be released version (e.g. 2.2.0) in the installation instructions.
+Then update the docs:
 
-### 2. Run Tests and Build the Artifact
+- `README.md`: set the new version (e.g. 2.2.0) in the installation instructions.
+- `CHANGELOG.md`: rename the `## Unreleased` heading to the version and release date,
+  e.g. `## 2.2.0 - 2026-12-18`.
+
+### 3. Run Tests and Build the Artifact
 
 ```bash
-./gradlew spotlessApply test prepareMavenPublish
+./gradlew clean spotlessApply test --rerun prepareMavenPublish
 ```
 
 This will:
+- Remove old build output (`clean`). Without it, artifacts of earlier versions stay in
+  `xesar-connect/build/xesar-connect-artifact/` and end up in the ZIP, and Sonatype rejects
+  the upload because those versions are already published.
 - Format the code
-- Run all tests
-- Build, sign, and publish artifacts to `build/xesar-connect-artifact/`
-- Create a ZIP archive in `build/`
+- Run all tests (`--rerun` makes sure they really run and are not taken from the build cache)
+- Build, sign, and publish artifacts to `xesar-connect/build/xesar-connect-artifact/`
+- Create the ZIP archive `xesar-connect/build/xesar-connect-2.2.0.zip`
 
-### 3. Upload to Sonatype
+Check that the ZIP contains only the new version and that every file has a `.asc` signature:
 
-Manually upload the generated ZIP file from the `build/` directory to the [Sonatype Central Portal](https://central.sonatype.com/).
+```bash
+unzip -l xesar-connect/build/xesar-connect-2.2.0.zip
+```
 
-### 4. Tag the Release
+### 4. Upload to Sonatype
+
+Manually upload `xesar-connect/build/xesar-connect-2.2.0.zip` to the
+[Sonatype Central Portal](https://central.sonatype.com/) and publish it.
+
+### 5. Commit and Tag the Release
 
 ```bash
 git commit -am "release: v2.2.0"
 git tag v2.2.0
-git push origin main --tags
 ```
 
-### 5. Bump to Next Development Version
+### 6. Bump to Next Development Version
 
 In `gradle.properties`, bump the version and add the `-SNAPSHOT` suffix back:
 
@@ -89,5 +113,15 @@ This ensures that ongoing development builds are clearly marked as unreleased sn
 
 ```bash
 git commit -am "chore: bump version to 2.2.1-SNAPSHOT"
-git push origin main
 ```
+
+### 7. Push and Open the Pull Request
+
+```bash
+git push -u origin release/v2.2.0
+git push origin v2.2.0
+gh pr create --base main --title "release: v2.2.0"
+```
+
+Merge the pull request with a **merge commit**, not a squash merge: a squash merge would leave
+the tagged commit out of `main`'s history.
