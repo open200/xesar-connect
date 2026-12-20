@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Fixed
+
+- `UnassignPersonFromMediumMapi` sent the medium as `mediumId`, but Xesar expects `id`, so
+  `unassignPersonFromMediumAsync` didn't work. **Source-breaking:** the property is renamed from
+  `mediumId` to `id`, like in the other medium commands. The signature of
+  `unassignPersonFromMediumAsync` is unchanged.
+
 ### Changed
 
 - Enum values that a newer Xesar version sends, but this library doesn't recognize yet, no longer
