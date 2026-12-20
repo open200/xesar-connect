@@ -40,12 +40,10 @@ Integrating Xesar-Connect into your Kotlin project is straightforward. Here's a 
 ```kotlin
 fun main() = runBlocking {
     // log in at the Xesar REST API and load the MQTT configuration of the user
-    val config = withContext(Dispatchers.IO) {
-        Config.configureFromRestApi(
-            baseUrl = "https://xesar.example.com:8443",
-            userCredentials = UserCredentials("username", "password"),
-        )
-    }
+    val config = Config.configureFromRestApiSuspending(
+        baseUrl = "https://xesar.example.com:8443",
+        userCredentials = UserCredentials("username", "password"),
+    )
 
     // connect to the MQTT broker, the configuration already contains a token
     val xesar = XesarConnect.connectAndLoginAsync(config).await()
@@ -97,8 +95,9 @@ commands wait for (e.g. `Topics.Event.PERSON_CREATED`) and the events you listen
 
 `Config.configureFromRestApi` logs in at the Xesar REST API and loads the MQTT configuration of the user
 (`/api/v1/user/mqtt-configuration`) with certificates, key, broker address and token. Note that Xesar
-invalidates the previous session token of the user with each call. The call blocks, so use
-`withContext(Dispatchers.IO)` in coroutines.
+invalidates the previous session token of the user with each call. `configureFromRestApi` blocks
+while it waits for the responses. In coroutines, use `Config.configureFromRestApiSuspending` instead,
+which doesn't block a thread and aborts the request if the coroutine is cancelled.
 
 By default, the certificate of the Xesar server is verified with the trust store of the JVM. For a
 Xesar server with a self-signed certificate, trust its SHA-256 fingerprint instead:
@@ -131,7 +130,8 @@ the server itself. When the certificate of the Xesar server is renewed, its fing
 `InstallationInfo.fetchFromRestApi` loads the information about the installation from the Xesar
 REST API (`/api/v1/user/installation-info`), e.g. the Xesar and MQTT API version. The endpoint
 doesn't need a login, so no credentials are required. It takes the same `RestApiOptions` and blocks
-as well. `xesarVersion` and `mqttApiVersion` are `null` if the installation doesn't return them.
+as well, `InstallationInfo.fetchFromRestApiSuspending` is the variant for coroutines. `xesarVersion`
+and `mqttApiVersion` are `null` if the installation doesn't return them.
 
 ```kotlin
 val installationInfo = InstallationInfo.fetchFromRestApi("https://xesar.example.com:8443")
