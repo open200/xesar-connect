@@ -1,6 +1,8 @@
 package com.open200.xesar.connect.encodingDecoding.query
 
 import com.open200.xesar.connect.messages.query.AccessProtocolEvent
+import com.open200.xesar.connect.messages.query.EventType
+import com.open200.xesar.connect.messages.query.GroupOfEvent
 import com.open200.xesar.connect.util.fixture.AccessProtocolEventFixture
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.equals.shouldBeEqual
@@ -80,6 +82,27 @@ class AccessProtocolEventTest :
                 val authorizationProfileDecoded =
                     AccessProtocolEvent.decode(accessProtocolEventString)
                 authorizationProfileDecoded.shouldBe(accessProtocolEvent)
+            }
+
+            test("decoding AccessProtocol entry with an unknown event type and group") {
+                val json =
+                    accessProtocolEventString
+                        .replace("\"NORMAL_OPENING\"", "\"SOME_NEW_EVENT\"")
+                        .replace("\"MaintenanceComponent\"", "\"SomeNewGroup\"")
+
+                AccessProtocolEvent.decode(json)
+                    .shouldBe(
+                        accessProtocolEvent.copy(
+                            eventType = EventType.UNRECOGNIZED,
+                            groupOfEvent = GroupOfEvent.UNRECOGNIZED,
+                        ),
+                    )
+            }
+
+            test("decoding AccessProtocol entry keeps the UNKNOWN event type sent by Xesar") {
+                val json = accessProtocolEventString.replace("\"NORMAL_OPENING\"", "\"UNKNOWN\"")
+
+                AccessProtocolEvent.decode(json).eventType.shouldBe(EventType.UNKNOWN)
             }
         },
     )

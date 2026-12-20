@@ -1,6 +1,7 @@
 package com.open200.xesar.connect.encodingDecoding.query
 
 import com.open200.xesar.connect.exception.ParsingException
+import com.open200.xesar.connect.messages.ComponentType
 import com.open200.xesar.connect.messages.query.*
 import com.open200.xesar.connect.util.fixture.EvvaComponentFixture
 import io.kotest.assertions.throwables.shouldThrow
@@ -77,7 +78,7 @@ class EvvaComponentElementTest :
             }
 
             test(
-                "decoding QueryElement for an evva component coerces unknown optional enums to null",
+                "decoding QueryElement for an evva component maps unknown enum values to UNRECOGNIZED",
             ) {
                 val json =
                     evvaComponentString
@@ -88,18 +89,21 @@ class EvvaComponentElementTest :
                         evvaComponent.copy(
                             response =
                                 EvvaComponentFixture.evvaComponentFixture.copy(
-                                    status = null,
-                                    batteryCondition = null,
+                                    status = ComponentStatus.UNRECOGNIZED,
+                                    batteryCondition = BatteryCondition.UNRECOGNIZED,
                                 ),
                         ),
                     )
             }
 
             test(
-                "decoding QueryElement for an evva component coerces an unknown component type to null",
+                "decoding QueryElement for an evva component maps an unknown component type to UNRECOGNIZED",
             ) {
                 val json = evvaComponentString.replace("\"WallReader\"", "\"SomeNewComponentType\"")
-                decodeQueryElement<EvvaComponent>(json).response.componentType.shouldBe(null)
+                decodeQueryElement<EvvaComponent>(json)
+                    .response
+                    .componentType
+                    .shouldBe(ComponentType.UNRECOGNIZED)
             }
 
             test("decoding QueryElement for an evva component without a component type") {

@@ -48,5 +48,15 @@ class LoginEventsSerializationTest :
                         ),
                     )
             }
+
+            test("deserialize UnauthorizedLoginAttempt with an unknown channel") {
+                val text =
+                    "{\"event\":{\"username\":\"fordprefect\",\"channel\":\"SOME_NEW_CHANNEL\"}}"
+
+                decodeEvent<UnauthorizedLoginAttempt>(text)
+                    .event
+                    .channel
+                    .shouldBeEqual(UnauthorizedLoginAttempt.Channel.UNRECOGNIZED)
+            }
         },
     )

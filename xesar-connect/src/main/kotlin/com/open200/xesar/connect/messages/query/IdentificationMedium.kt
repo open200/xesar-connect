@@ -2,6 +2,7 @@ package com.open200.xesar.connect.messages.query
 
 import com.open200.xesar.connect.messages.DisengagePeriod
 import com.open200.xesar.connect.messages.EntityMetadata
+import com.open200.xesar.connect.utils.FallbackEnumSerializer
 import com.open200.xesar.connect.utils.LocalDateTimeSerializer
 import com.open200.xesar.connect.utils.UUIDSerializer
 import java.time.LocalDateTime
@@ -105,19 +106,40 @@ data class IdentificationMedium(
         const val QUERY_RESOURCE = "identification-media"
     }
 
+    @Serializable(with = MediumType.FallbackSerializer::class)
     enum class MediumType {
         SMARTPHONE,
         PASSIVE,
+        /** A value sent by a newer Xesar version that this library doesn't recognize yet. */
+        UNRECOGNIZED;
+
+        internal object FallbackSerializer :
+            FallbackEnumSerializer<MediumType>(
+                "IdentificationMedium.MediumType",
+                entries,
+                UNRECOGNIZED,
+            )
     }
 
+    @Serializable(with = RegistrationState.FallbackSerializer::class)
     enum class RegistrationState {
         STARTED,
         REGISTRATION_REQUESTED,
         COMPLETED,
         UNREGISTRATION_STARTED,
         REMOVED,
+        /** A value sent by a newer Xesar version that this library doesn't recognize yet. */
+        UNRECOGNIZED;
+
+        internal object FallbackSerializer :
+            FallbackEnumSerializer<RegistrationState>(
+                "IdentificationMedium.RegistrationState",
+                entries,
+                UNRECOGNIZED,
+            )
     }
 
+    @Serializable(with = MediumState.FallbackSerializer::class)
     enum class MediumState {
         INCOMPATIBLE,
         NEW,
@@ -131,8 +153,18 @@ data class IdentificationMedium(
         FAULTY,
         REVOKED,
         UNLINKED,
+        /** A value sent by a newer Xesar version that this library doesn't recognize yet. */
+        UNRECOGNIZED;
+
+        internal object FallbackSerializer :
+            FallbackEnumSerializer<MediumState>(
+                "IdentificationMedium.MediumState",
+                entries,
+                UNRECOGNIZED,
+            )
     }
 
+    @Serializable(with = SoftwareStatus.FallbackSerializer::class)
     enum class SoftwareStatus {
         UNAUTHORIZED,
         LOCKED_INSECURE,
@@ -143,13 +175,32 @@ data class IdentificationMedium(
         EMPTY,
         REVOKED,
         UNLINKED,
+        /** A value sent by a newer Xesar version that this library doesn't recognize yet. */
+        UNRECOGNIZED;
+
+        internal object FallbackSerializer :
+            FallbackEnumSerializer<SoftwareStatus>(
+                "IdentificationMedium.SoftwareStatus",
+                entries,
+                UNRECOGNIZED,
+            )
     }
 
+    @Serializable(with = HardwareStatus.FallbackSerializer::class)
     enum class HardwareStatus {
         ACTIVE,
         INACTIVE,
         EMPTY,
         NEW,
         DEACTIVATED,
+        /** A value sent by a newer Xesar version that this library doesn't recognize yet. */
+        UNRECOGNIZED;
+
+        internal object FallbackSerializer :
+            FallbackEnumSerializer<HardwareStatus>(
+                "IdentificationMedium.HardwareStatus",
+                entries,
+                UNRECOGNIZED,
+            )
     }
 }
