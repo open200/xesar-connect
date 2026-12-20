@@ -4,7 +4,8 @@ import java.security.cert.X509Certificate
 import java.time.Duration
 
 /**
- * Options for loading the configuration from the Xesar REST API, see [Config.configureFromRestApi].
+ * Options for the requests to the Xesar REST API, see [Config.configureFromRestApi] and
+ * [InstallationInfo.fetchFromRestApi].
  *
  * @property serverTrust How the TLS certificate of the Xesar server is verified (default:
  *   [ServerTrust.System]).

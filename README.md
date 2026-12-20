@@ -126,6 +126,18 @@ Alternatively, the certificate viewer of the browser shows the SHA-256 fingerpri
 sure you really reached your Xesar server when you read the fingerprint, e.g. by comparing it on
 the server itself. When the certificate of the Xesar server is renewed, its fingerprint changes.
 
+### Checking the Xesar version
+
+`InstallationInfo.fetchFromRestApi` loads the information about the installation from the Xesar
+REST API (`/api/v1/user/installation-info`), e.g. the Xesar and MQTT API version. The endpoint
+doesn't need a login, so no credentials are required. It takes the same `RestApiOptions` and blocks
+as well. `xesarVersion` and `mqttApiVersion` are `null` if the installation doesn't return them.
+
+```kotlin
+val installationInfo = InstallationInfo.fetchFromRestApi("https://xesar.example.com:8443")
+val xesarVersion: String? = installationInfo.xesarVersion
+```
+
 Besides `ServerTrust.Fingerprint`, a Xesar CA (`ServerTrust.Ca`) or no verification at all
 (`ServerTrust.Insecure`, only for tests or trusted networks) can be used.
 

@@ -32,7 +32,8 @@ private val log: Logger = LoggerFactory.getLogger(XesarRestClient::class.java)
 
 /**
  * Minimal client for the endpoints of the Xesar REST API that provide the MQTT configuration of a
- * user, as described in the Xesar MQTT API documentation.
+ * user and the information about the installation, as described in the Xesar MQTT API
+ * documentation.
  */
 internal class XesarRestClient(baseUrl: String, private val options: RestApiOptions) {
 
@@ -73,6 +74,15 @@ internal class XesarRestClient(baseUrl: String, private val options: RestApiOpti
                 .GET()
                 .build()
         return decode(checkSuccess(send(request), "Requesting the MQTT configuration"))
+    }
+
+    /**
+     * Requests the information about the Xesar installation, e.g. the Xesar version. The endpoint
+     * doesn't need a token.
+     */
+    fun fetchInstallationInfo(): InstallationInfo {
+        val request = requestBuilder("/api/v1/user/installation-info").GET().build()
+        return decode(checkSuccess(send(request), "Requesting the installation information"))
     }
 
     private fun requestBuilder(path: String): HttpRequest.Builder =
