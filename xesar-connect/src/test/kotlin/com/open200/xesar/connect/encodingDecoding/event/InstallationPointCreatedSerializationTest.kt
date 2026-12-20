@@ -44,33 +44,23 @@ class InstallationPointCreatedSerializationTest :
                 decodeEvent<InstallationPointCreated>(text).event.dstTransitions shouldBe expected
             }
 
-            test("deserialize InstallationPointCreated with nextDstTransition as object") {
-                // the format isn't documented, so an object must not fail the event
-                val transition =
-                    "{\"dateTimeBefore\":\"2026-03-29T02:00:00\"," +
-                        "\"dateTimeAfter\":\"2026-03-29T03:00:00\"," +
-                        "\"offsetBefore\":\"+01:00\",\"offsetAfter\":\"+02:00\"," +
-                        "\"gap\":true,\"overlap\":false}"
+            test("deserialize InstallationPointCreated with nextDstTransition") {
                 val text =
                     "{\"commandId\":\"$commandId\",\"event\":{\"id\":\"$id\"," +
-                        "\"nextDstTransition\":$transition," +
+                        "\"nextDstTransition\":{\"transition\":\"2026-03-29T02:00:00\"," +
+                        "\"offsetBefore\":\"+01:00\",\"offsetAfter\":\"+02:00\"}," +
                         "\"afterNextDstTransition\":null}}"
 
                 val event = decodeEvent<InstallationPointCreated>(text).event
 
                 @Suppress("DEPRECATION")
-                event.nextDstTransition shouldBe transition
+                event.nextDstTransition shouldBe
+                    InstallationPointCreated.DstTransition(
+                        offsetBefore = ZoneOffset.ofHours(1),
+                        offsetAfter = ZoneOffset.ofHours(2),
+                        transition = LocalDateTime.of(2026, 3, 29, 2, 0),
+                    )
                 @Suppress("DEPRECATION") event.afterNextDstTransition.shouldBeNull()
-            }
-
-            test("deserialize InstallationPointCreated with nextDstTransition as string") {
-                val text =
-                    "{\"commandId\":\"$commandId\",\"event\":{\"id\":\"$id\"," +
-                        "\"nextDstTransition\":\"2026-03-29T02:00:00\"}}"
-
-                @Suppress("DEPRECATION")
-                decodeEvent<InstallationPointCreated>(text).event.nextDstTransition shouldBe
-                    "2026-03-29T02:00:00"
             }
 
             test("deserialize InstallationPointCreated without dstTransitions") {

@@ -1,7 +1,6 @@
 package com.open200.xesar.connect.messages.event
 
 import com.open200.xesar.connect.messages.*
-import com.open200.xesar.connect.utils.JsonAsStringSerializer
 import com.open200.xesar.connect.utils.LocalDateSerializer
 import com.open200.xesar.connect.utils.LocalDateTimeSerializer
 import com.open200.xesar.connect.utils.UUIDSerializer
@@ -23,8 +22,8 @@ import kotlinx.serialization.Serializable
  * @param personalReferenceDuration The personal reference duration of the installation point.
  * @param timeProfileName The name of the time profile of the installation point.
  * @param description The description of the installation point.
- * @param nextDstTransition The next DST transition of the installation point. If Xesar sends an
- *   object, this holds its JSON text. Deprecated, use [dstTransitions] instead.
+ * @param nextDstTransition The next DST transition of the installation point. Deprecated, use
+ *   [dstTransitions] instead.
  * @param linkedInstallationPoints The list of linked installation points of the installation point.
  * @param timeProfileId The id of the time profile of the installation point.
  * @param accessId The access id of the installation point.
@@ -33,8 +32,8 @@ import kotlinx.serialization.Serializable
  * @param installationType The type of the installation point.
  * @param manualOfficeMode The manual office mode flag of the installation point.
  * @param name The name of the installation point.
- * @param afterNextDstTransition The after next DST transition of the installation point. If Xesar
- *   sends an object, this holds its JSON text. Deprecated, use [dstTransitions] instead.
+ * @param afterNextDstTransition The after next DST transition of the installation point.
+ *   Deprecated, use [dstTransitions] instead.
  * @param evvaComponentId The id of the EVVA component of the installation point.
  * @param id The id of the installation point.
  * @param installationId The installation id of the installation point.
@@ -55,7 +54,7 @@ data class InstallationPointCreated(
     val timeProfileName: String? = null,
     val description: String? = null,
     @Deprecated("Xesar will remove this field. Use dstTransitions instead.")
-    val nextDstTransition: @Serializable(with = JsonAsStringSerializer::class) String? = null,
+    val nextDstTransition: DstTransition? = null,
     val linkedInstallationPoints: List<LinkedInstallationPoint>? = emptyList(),
     val timeProfileId: @Serializable(with = UUIDSerializer::class) UUID? = null,
     val accessId: Long? = null,
@@ -65,7 +64,7 @@ data class InstallationPointCreated(
     val manualOfficeMode: Boolean? = null,
     val name: String? = null,
     @Deprecated("Xesar will remove this field. Use dstTransitions instead.")
-    val afterNextDstTransition: @Serializable(with = JsonAsStringSerializer::class) String? = null,
+    val afterNextDstTransition: DstTransition? = null,
     val evvaComponentId: @Serializable(with = UUIDSerializer::class) UUID? = null,
     val id: @Serializable(with = UUIDSerializer::class) UUID? = null,
     val installationId: String? = null,
