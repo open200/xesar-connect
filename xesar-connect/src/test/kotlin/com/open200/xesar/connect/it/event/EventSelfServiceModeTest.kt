@@ -42,9 +42,7 @@ class EventSelfServiceModeTest :
                         clientReady.complete(Unit)
 
                         val result = eventReceived.await()
-                        result.event.aggregateId.shouldBeEqual(smartphoneId)
-                        result.event.mediumIdentifier.shouldBeEqual(123L)
-                        result.event.hasMasterKeyAccess.shouldBeEqual(true)
+                        result.event.mediumId.shouldBeEqual(smartphoneId)
                     }
 
                     launch {
@@ -54,11 +52,7 @@ class EventSelfServiceModeTest :
                             val apiEvent =
                                 ApiEvent(
                                     commandId,
-                                    SmartphoneLocked(
-                                        aggregateId = smartphoneId,
-                                        mediumIdentifier = 123L,
-                                        hasMasterKeyAccess = true,
-                                    ),
+                                    SmartphoneLocked(mediumId = smartphoneId),
                                 )
 
                             client

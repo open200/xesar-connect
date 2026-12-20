@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Fixed
+
+- `SmartphoneLocked` didn't match the payload Xesar sends. It required `aggregateId`,
+  `mediumIdentifier` and `hasMasterKeyAccess`, so the event couldn't be decoded.
+  **Source-breaking:** the event now only has `mediumId`, as in the API. `aggregateId`,
+  `installationPoints`, `mediumIdentifier`, `authorizationProfileId`, `individualAuthorizations`,
+  `validityEnd`, `zones` and `hasMasterKeyAccess` are removed.
+
 ### Changed
 
 - Enum values that a newer Xesar version sends, but this library doesn't recognize yet, no longer

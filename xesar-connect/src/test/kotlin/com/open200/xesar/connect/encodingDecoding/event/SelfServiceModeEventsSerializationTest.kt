@@ -14,45 +14,22 @@ class SelfServiceModeEventsSerializationTest :
             val transactionId = UUID.fromString("1e4a12b3-3c5f-4a6e-9b7d-8f0e1d2c3b4a")
 
             test("serialize SmartphoneLocked") {
-                val apiEvent =
-                    ApiEvent(
-                        commandId,
-                        SmartphoneLocked(
-                            aggregateId = smartphoneId,
-                            mediumIdentifier = 123L,
-                            hasMasterKeyAccess = true,
-                        ),
-                    )
+                val apiEvent = ApiEvent(commandId, SmartphoneLocked(mediumId = smartphoneId))
 
                 encodeEvent(apiEvent)
                     .shouldBeEqual(
                         "{\"commandId\":\"faf3d0c4-1281-40ae-89d7-5c541d77a757\"," +
-                            "\"event\":{\"aggregateId\":\"43edc7cf-80ab-4486-86db-41cda2c7a2cd\"," +
-                            "\"installationPoints\":[]," +
-                            "\"mediumIdentifier\":123," +
-                            "\"authorizationProfileId\":null," +
-                            "\"individualAuthorizations\":[]," +
-                            "\"validityEnd\":null," +
-                            "\"zones\":[]," +
-                            "\"hasMasterKeyAccess\":true}}",
+                            "\"event\":{\"mediumId\":\"43edc7cf-80ab-4486-86db-41cda2c7a2cd\"}}",
                     )
             }
 
             test("deserialize SmartphoneLocked") {
                 val text =
                     "{\"commandId\":\"faf3d0c4-1281-40ae-89d7-5c541d77a757\"," +
-                        "\"event\":{\"aggregateId\":\"43edc7cf-80ab-4486-86db-41cda2c7a2cd\"," +
-                        "\"installationPoints\":[]," +
-                        "\"mediumIdentifier\":123," +
-                        "\"individualAuthorizations\":[]," +
-                        "\"zones\":[]," +
-                        "\"hasMasterKeyAccess\":true}}"
+                        "\"event\":{\"mediumId\":\"43edc7cf-80ab-4486-86db-41cda2c7a2cd\"}}"
 
-                val result = decodeEvent<SmartphoneLocked>(text)
-
-                result.event.aggregateId.shouldBeEqual(smartphoneId)
-                result.event.mediumIdentifier.shouldBeEqual(123L)
-                result.event.hasMasterKeyAccess.shouldBeEqual(true)
+                decodeEvent<SmartphoneLocked>(text)
+                    .shouldBeEqual(ApiEvent(commandId, SmartphoneLocked(mediumId = smartphoneId)))
             }
 
             test("serialize SmartphoneRevokePending") {
