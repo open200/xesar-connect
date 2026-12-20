@@ -19,8 +19,17 @@ import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.cert.X509Certificate
 import java.util.*
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
@@ -101,6 +110,8 @@ class ConfigRestApiTest :
             var installationInfoBody = ""
             var installationInfoStatus = 200
             var installationInfoAuthorization: String? = null
+            var installationInfoReceived: CountDownLatch? = null
+            var installationInfoRelease: CountDownLatch? = null
 
             fun HttpExchange.respond(status: Int, body: String) {
                 val bytes = body.toByteArray()
@@ -167,6 +178,8 @@ class ConfigRestApiTest :
                         createContext("/api/v1/user/installation-info") { exchange ->
                             installationInfoAuthorization =
                                 exchange.requestHeaders.getFirst("Authorization")
+                            installationInfoReceived?.countDown()
+                            installationInfoRelease?.await(10, TimeUnit.SECONDS)
                             exchange.respond(
                                 installationInfoStatus,
                                 if (installationInfoStatus == 200) installationInfoBody else "",
@@ -180,6 +193,8 @@ class ConfigRestApiTest :
                 mqttConfigurationStatus = 200
                 installationInfoStatus = 200
                 installationInfoAuthorization = null
+                installationInfoReceived = null
+                installationInfoRelease = null
             }
             afterSpec { server.stop(0) }
 
@@ -305,6 +320,84 @@ class ConfigRestApiTest :
 
                 shouldThrow<HttpErrorException> { fetchInstallationInfo() }.httpErrorCode shouldBe
                     404
+            }
+            test("should load the configuration from the REST API without blocking") {
+                val config =
+                    Config.configureFromRestApiSuspending(
+                        baseUrl,
+                        credentials,
+                        RestApiOptions(ServerTrust.Fingerprint(serverFingerprint)),
+                    )
+
+                config.apiProperties shouldBe
+                    Config.ApiProperties(
+                        hostname = "mqtt.service.xesar",
+                        port = "1883",
+                        userId = userId,
+                        token = "session-token",
+                    )
+                config.mqttCertificates.shouldNotBeNull()
+            }
+
+            test("should map the errors of the suspending variant like the blocking one") {
+                shouldThrow<UnauthorizedLoginAttemptException> {
+                    Config.configureFromRestApiSuspending(
+                        baseUrl,
+                        UserCredentials("user", "wrong"),
+                        RestApiOptions(ServerTrust.Insecure),
+                    )
+                }
+                shouldThrow<ConnectionFailedException> {
+                    Config.configureFromRestApiSuspending(
+                        baseUrl,
+                        credentials,
+                        RestApiOptions(ServerTrust.Fingerprint("00".repeat(32))),
+                    )
+                }
+                mqttConfigurationStatus = 500
+                shouldThrow<HttpErrorException> {
+                        Config.configureFromRestApiSuspending(
+                            baseUrl,
+                            credentials,
+                            RestApiOptions(ServerTrust.Insecure),
+                        )
+                    }
+                    .httpErrorCode shouldBe 500
+            }
+
+            test("should load the installation information without blocking") {
+                installationInfoBody = """{"xesarVersion": "3.3.100"}"""
+
+                InstallationInfo.fetchFromRestApiSuspending(
+                        baseUrl,
+                        RestApiOptions(ServerTrust.Insecure),
+                    )
+                    .xesarVersion shouldBe "3.3.100"
+            }
+
+            test("should stop waiting for the response when the coroutine is cancelled") {
+                installationInfoBody = """{"xesarVersion": "3.3.100"}"""
+                val received = CountDownLatch(1).also { installationInfoReceived = it }
+                val release = CountDownLatch(1).also { installationInfoRelease = it }
+                try {
+                    coroutineScope {
+                        val request = async {
+                            InstallationInfo.fetchFromRestApiSuspending(
+                                baseUrl,
+                                RestApiOptions(ServerTrust.Insecure),
+                            )
+                        }
+                        withContext(Dispatchers.IO) {
+                            received.await(10, TimeUnit.SECONDS) shouldBe true
+                        }
+
+                        // the server still holds the response back
+                        withTimeout(5.seconds) { request.cancelAndJoin() }
+                        request.isCancelled shouldBe true
+                    }
+                } finally {
+                    release.countDown()
+                }
             }
         },
     )
