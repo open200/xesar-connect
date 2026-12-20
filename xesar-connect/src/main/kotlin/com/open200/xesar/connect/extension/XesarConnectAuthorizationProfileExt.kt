@@ -3,6 +3,7 @@ package com.open200.xesar.connect.extension
 import com.open200.xesar.connect.Topics
 import com.open200.xesar.connect.XesarConnect
 import com.open200.xesar.connect.messages.ChangeAuthorizationProfileResult
+import com.open200.xesar.connect.messages.EntityMetadata
 import com.open200.xesar.connect.messages.SingleEventResult
 import com.open200.xesar.connect.messages.command.*
 import com.open200.xesar.connect.messages.event.*
@@ -57,12 +58,15 @@ suspend fun XesarConnect.queryAuthorizationProfileById(
  * @param name The name of the authorization profile.
  * @param description The description of the authorization profile.
  * @param authorizationProfileId The ID of the authorization profile.
+ * @param entityMetadata The values of the custom data fields for the authorization profile
+ *   (optional).
  * @param requestConfig The request configuration (optional).
  */
 suspend fun XesarConnect.createAuthorizationProfileAsync(
     name: String,
     description: String? = null,
     authorizationProfileId: UUID,
+    entityMetadata: List<EntityMetadata>? = null,
     requestConfig: XesarConnect.RequestConfig = buildRequestConfig(),
 ): SingleEventResult<AuthorizationProfileCreated> {
     return sendCommandAsync<CreateAuthorizationProfileMapi, AuthorizationProfileCreated>(
@@ -75,6 +79,7 @@ suspend fun XesarConnect.createAuthorizationProfileAsync(
             description,
             authorizationProfileId,
             token,
+            entityMetadata,
         ),
         requestConfig,
     )

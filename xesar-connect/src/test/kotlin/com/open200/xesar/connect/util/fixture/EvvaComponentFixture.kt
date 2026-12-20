@@ -4,6 +4,7 @@ import com.open200.xesar.connect.messages.ComponentType
 import com.open200.xesar.connect.messages.query.BatteryCondition
 import com.open200.xesar.connect.messages.query.ComponentStatus
 import com.open200.xesar.connect.messages.query.EvvaComponent
+import com.open200.xesar.connect.messages.query.MaintenanceTaskReason
 import java.time.LocalDateTime
 import java.util.*
 
@@ -22,6 +23,7 @@ object EvvaComponentFixture {
     val evvaComponentWithMaintenanceTaskFixture =
         evvaComponentFixture.copy(
             maintenanceTask = "CONFIG",
-            maintenanceTaskReasons = listOf("ZONE", "BLACKLIST_VERSION"),
+            maintenanceTaskReasons =
+                listOf(MaintenanceTaskReason.ZONE, MaintenanceTaskReason.BLACKLIST_VERSION),
         )
 }

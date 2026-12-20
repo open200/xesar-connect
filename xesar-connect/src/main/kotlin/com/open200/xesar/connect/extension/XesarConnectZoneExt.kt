@@ -2,6 +2,7 @@ package com.open200.xesar.connect.extension
 
 import com.open200.xesar.connect.Topics
 import com.open200.xesar.connect.XesarConnect
+import com.open200.xesar.connect.messages.EntityMetadata
 import com.open200.xesar.connect.messages.SingleEventResult
 import com.open200.xesar.connect.messages.command.*
 import com.open200.xesar.connect.messages.event.InstallationPointsInZoneChanged
@@ -97,6 +98,7 @@ suspend fun XesarConnect.changeZoneDataAsync(
  * @param name The name of the zone.
  * @param description The description of the zone.
  * @param zoneId The ID of the zone.
+ * @param entityMetadata The values of the custom data fields for the zone (optional).
  * @param requestConfig The request configuration (optional).
  */
 suspend fun XesarConnect.createZoneAsync(
@@ -104,6 +106,7 @@ suspend fun XesarConnect.createZoneAsync(
     name: String,
     description: String? = null,
     zoneId: UUID,
+    entityMetadata: List<EntityMetadata>? = null,
     requestConfig: XesarConnect.RequestConfig = buildRequestConfig(),
 ): SingleEventResult<ZoneCreated> {
     return sendCommandAsync<CreateZoneMapi, ZoneCreated>(
@@ -117,6 +120,7 @@ suspend fun XesarConnect.createZoneAsync(
             description,
             zoneId,
             token,
+            entityMetadata,
         ),
         requestConfig,
     )
