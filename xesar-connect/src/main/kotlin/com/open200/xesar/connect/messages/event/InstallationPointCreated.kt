@@ -54,7 +54,7 @@ data class InstallationPointCreated(
     val timeProfileName: String? = null,
     val description: String? = null,
     @Deprecated("Xesar will remove this field. Use dstTransitions instead.")
-    val nextDstTransition: String? = null,
+    val nextDstTransition: DstTransition? = null,
     val linkedInstallationPoints: List<LinkedInstallationPoint>? = emptyList(),
     val timeProfileId: @Serializable(with = UUIDSerializer::class) UUID? = null,
     val accessId: Long? = null,
@@ -64,7 +64,7 @@ data class InstallationPointCreated(
     val manualOfficeMode: Boolean? = null,
     val name: String? = null,
     @Deprecated("Xesar will remove this field. Use dstTransitions instead.")
-    val afterNextDstTransition: String? = null,
+    val afterNextDstTransition: DstTransition? = null,
     val evvaComponentId: @Serializable(with = UUIDSerializer::class) UUID? = null,
     val id: @Serializable(with = UUIDSerializer::class) UUID? = null,
     val installationId: String? = null,
