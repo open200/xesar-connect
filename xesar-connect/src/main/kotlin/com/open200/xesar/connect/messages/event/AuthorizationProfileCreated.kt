@@ -1,5 +1,6 @@
 package com.open200.xesar.connect.messages.event
 
+import com.open200.xesar.connect.messages.EntityMetadata
 import com.open200.xesar.connect.utils.UUIDSerializer
 import java.util.*
 import kotlinx.serialization.Serializable
@@ -13,6 +14,8 @@ import kotlinx.serialization.Serializable
  * @param description The description of the authorization profile.
  * @param id The id of the authorization profile.
  * @param assignable Whether the authorization profile is assignable.
+ * @param entityMetadata The values of the custom data fields for the authorization profile
+ *   (optional).
  */
 @Serializable
 data class AuthorizationProfileCreated(
@@ -22,4 +25,5 @@ data class AuthorizationProfileCreated(
     val description: String,
     @Serializable(with = UUIDSerializer::class) val id: UUID,
     val assignable: Boolean,
+    val entityMetadata: List<EntityMetadata>? = null,
 ) : Event

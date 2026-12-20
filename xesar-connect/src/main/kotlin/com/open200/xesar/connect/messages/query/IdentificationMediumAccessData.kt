@@ -15,12 +15,16 @@ import kotlinx.serialization.Serializable
  * @param mediumType The type of the identification media.
  * @param state The state of the "Self Service" transaction. Only present if the installation is in
  *   "Self Service" mode and the medium is a smartphone (optional).
+ * @param mediumId The ID of the medium (optional).
+ * @param transactionId The ID of the "Self Service" transaction (optional).
  */
 @Serializable
 data class IdentificationMediumAccessData(
     val identificationMedium: IdentificationMedium,
     val mediumType: MediumType,
     val state: State? = null,
+    @Serializable(with = UUIDSerializer::class) val mediumId: UUID? = null,
+    @Serializable(with = UUIDSerializer::class) val transactionId: UUID? = null,
 ) : QueryListResource, QueryElementResource {
 
     companion object {

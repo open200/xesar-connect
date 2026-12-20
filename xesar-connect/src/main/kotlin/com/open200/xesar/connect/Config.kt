@@ -258,8 +258,8 @@ data class Config(
          * [XesarConnect.onLoggedOut]). Further options can be set with [Config.copy], e.g.
          * [overrideBrokerUri] if the broker address of Xesar isn't reachable from the client.
          *
-         * This function blocks while it waits for the HTTP responses. In a coroutine, call it with
-         * `withContext(Dispatchers.IO)`.
+         * This function blocks while it waits for the HTTP responses. In a coroutine, use
+         * [configureFromRestApiSuspending] instead.
          *
          * @param baseUrl The base URL of the Xesar server, e.g. `https://xesar.example.com:8443`.
          * @param userCredentials The credentials of the Xesar user.
@@ -279,7 +279,39 @@ data class Config(
         ): Config {
             val restClient = XesarRestClient(baseUrl, restApiOptions)
             val restToken = restClient.login(userCredentials)
-            val mqttConfiguration = restClient.fetchMqttConfiguration(restToken)
+            return toConfig(restClient.fetchMqttConfiguration(restToken))
+        }
+
+        /**
+         * Suspending variant of [configureFromRestApi]: it loads the MQTT configuration of a user
+         * from the Xesar REST API without blocking a thread while it waits for the HTTP responses.
+         * If the coroutine is cancelled, the running request is aborted.
+         *
+         * Note that Xesar invalidates the previous session token of the user with each call, so
+         * other connections of the same user are logged out (see [XesarConnect.onLoggedOut]).
+         *
+         * @param baseUrl The base URL of the Xesar server, e.g. `https://xesar.example.com:8443`.
+         * @param userCredentials The credentials of the Xesar user.
+         * @param restApiOptions The options for the REST requests, e.g. how the certificate of the
+         *   Xesar server is verified (optional).
+         * @return A [Config] that you can use to connect to the Xesar MQTT broker.
+         * @throws UnauthorizedLoginAttemptException if the credentials are rejected.
+         * @throws HttpErrorException if a request fails with another HTTP status.
+         * @throws ConnectionFailedException if the server can't be reached, e.g. because its
+         *   certificate isn't trusted.
+         * @throws ParsingException if a response can't be decoded.
+         */
+        suspend fun configureFromRestApiSuspending(
+            baseUrl: String,
+            userCredentials: UserCredentials,
+            restApiOptions: RestApiOptions = RestApiOptions(),
+        ): Config {
+            val restClient = XesarRestClient(baseUrl, restApiOptions)
+            val restToken = restClient.loginSuspending(userCredentials)
+            return toConfig(restClient.fetchMqttConfigurationSuspending(restToken))
+        }
+
+        private fun toConfig(mqttConfiguration: XesarRestClient.MqttConfigurationResponse): Config {
             val properties = mqttConfiguration.apiProperties
 
             val userId =

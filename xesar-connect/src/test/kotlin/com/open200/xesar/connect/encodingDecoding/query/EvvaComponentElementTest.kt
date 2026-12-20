@@ -64,7 +64,7 @@ class EvvaComponentElementTest :
             }
 
             test(
-                "decoding QueryElement for an evva component keeps unknown maintenance task reasons",
+                "decoding QueryElement for an evva component maps unknown maintenance task reasons to UNRECOGNIZED",
             ) {
                 val json =
                     evvaComponentWithMaintenanceTaskString.replace(
@@ -74,7 +74,13 @@ class EvvaComponentElementTest :
                 decodeQueryElement<EvvaComponent>(json)
                     .response
                     .maintenanceTaskReasons
-                    .shouldBe(listOf("ZONE", "BLACKLIST_VERSION", "SOME_NEW_REASON"))
+                    .shouldBe(
+                        listOf(
+                            MaintenanceTaskReason.ZONE,
+                            MaintenanceTaskReason.BLACKLIST_VERSION,
+                            MaintenanceTaskReason.UNRECOGNIZED,
+                        ),
+                    )
             }
 
             test(

@@ -9,6 +9,22 @@
   **Source-breaking:** the event now only has `mediumId`, as in the API. `aggregateId`,
   `installationPoints`, `mediumIdentifier`, `authorizationProfileId`, `individualAuthorizations`,
   `validityEnd`, `zones` and `hasMasterKeyAccess` are removed.
+- `MediumRevoked` didn't match the payload Xesar sends. It required `aggregateId`,
+  `mediumIdentifier` and `hasMasterKeyAccess`, so the event couldn't be decoded and
+  `revokeSmartphoneAsync` failed. **Source-breaking:** the event now has the fields of the API:
+  `id` (instead of `aggregateId`), `authorizationProfileId`, `individualAuthorizations` and the
+  new `sagaId`. `installationPoints`, `mediumIdentifier`, `validityEnd`, `zones` and
+  `hasMasterKeyAccess` are removed.
+- `EvvaComponentRemoved` read the field `lockedMediaWithAccessId`, but Xesar sends
+  `lockedMediaWithAccess`, so the list was always empty. **Source-breaking:** the property is
+  renamed from `lockedMediaWithAccessId` to `lockedMediaWithAccess`.
+- `EvvaComponentRemovalPrepared` expected the field `stateChangeAt`, but Xesar sends
+  `stateChangedAt`, so the event couldn't be decoded and `prepareRemovalOfEvvaComponentAsync`
+  failed. **Source-breaking:** the property is renamed from `stateChangeAt` to `stateChangedAt`.
+- `UnassignPersonFromMediumMapi` sent the medium as `mediumId`, but Xesar expects `id`, so
+  `unassignPersonFromMediumAsync` didn't work. **Source-breaking:** the property is renamed from
+  `mediumId` to `id`, like in the other medium commands. The signature of
+  `unassignPersonFromMediumAsync` is unchanged.
 
 ### Changed
 
