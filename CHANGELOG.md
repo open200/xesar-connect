@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixed
+
+- `EvvaComponentRemoved` read the field `lockedMediaWithAccessId`, but Xesar sends
+  `lockedMediaWithAccess`, so the list was always empty. **Source-breaking:** the property is
+  renamed from `lockedMediaWithAccessId` to `lockedMediaWithAccess`.
+
 ### Changed
 
 - Enum values that a newer Xesar version sends, but this library doesn't recognize yet, no longer

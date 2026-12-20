@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
  *
  * @param accessId The access ID of the component.
  * @param aggregateId The id of the installation point.
- * @param lockedMediaWithAccessId Locked media with access ID.
+ * @param lockedMediaWithAccess Locked media with access.
  * @param linkedInstallationPointIds The linked installation point ids.
  * @param useOddKey If the odd key is used.
  * @param forced If the component was forcefully removed.
@@ -23,7 +23,7 @@ import kotlinx.serialization.Serializable
 data class EvvaComponentRemoved(
     val accessId: Long,
     val aggregateId: @Serializable(with = UUIDSerializer::class) UUID,
-    val lockedMediaWithAccessId: List<Long> = emptyList(),
+    val lockedMediaWithAccess: List<Long> = emptyList(),
     val linkedInstallationPointIds: List<@Serializable(with = UUIDSerializer::class) UUID> =
         emptyList(),
     val useOddKey: Boolean,
