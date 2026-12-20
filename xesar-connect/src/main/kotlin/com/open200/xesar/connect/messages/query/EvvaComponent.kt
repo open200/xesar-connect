@@ -24,7 +24,8 @@ import kotlinx.serialization.Serializable
  * @param bleMac The BLE (Bluetooth Low Energy) MAC address of the component (optional).
  * @param maintenanceTask The maintenance task of the component, e.g. CONFIG (optional).
  * @param maintenanceTaskReasons The reasons why a maintenance task is needed for the component,
- *   e.g. ZONE or DAYLIGHT_SAVING_TIMES (optional).
+ *   e.g. [MaintenanceTaskReason.ZONE] or [MaintenanceTaskReason.DAYLIGHT_SAVING_TIMES]. A reason
+ *   this library doesn't know yet is decoded as [MaintenanceTaskReason.UNRECOGNIZED] (optional).
  */
 @Serializable
 data class EvvaComponent(
@@ -41,7 +42,7 @@ data class EvvaComponent(
     val status: ComponentStatus? = null,
     val bleMac: String? = null,
     val maintenanceTask: String? = null,
-    val maintenanceTaskReasons: List<String>? = null,
+    val maintenanceTaskReasons: List<MaintenanceTaskReason>? = null,
 ) : QueryListResource, QueryElementResource {
 
     companion object {

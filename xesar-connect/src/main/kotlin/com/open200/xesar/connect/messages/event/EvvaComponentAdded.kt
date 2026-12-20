@@ -19,7 +19,8 @@ import kotlinx.serialization.Serializable
  * @param useOddKey Whether the EVVA component uses an odd key.
  * @param nonce The nonce of the EVVA component.
  * @param stateChangedAt The date and time when the state of the EVVA component was changed.
- * @param batteryWarning Whether the battery of the EVVA component is low.
+ * @param batteryWarning Whether the battery of the EVVA component is low. Deprecated, use
+ *   [batteryCondition] instead.
  * @param batteryCondition The condition of the battery of the EVVA component.
  * @param status The status of the EVVA component.
  * @param onlineStatus The online status of the EVVA component.
@@ -35,6 +36,7 @@ data class EvvaComponentAdded(
     val useOddKey: Boolean? = null,
     val nonce: Long? = null,
     val stateChangedAt: @Serializable(with = LocalDateTimeSerializer::class) LocalDateTime,
+    @Deprecated("Xesar will remove this field. Use batteryCondition instead.")
     val batteryWarning: Boolean? = null,
     val batteryCondition: BatteryCondition? = null,
     val status: ComponentStatus,
