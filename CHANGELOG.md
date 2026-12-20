@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixed
+
+- `EvvaComponentRemovalPrepared` expected the field `stateChangeAt`, but Xesar sends
+  `stateChangedAt`, so the event couldn't be decoded and `prepareRemovalOfEvvaComponentAsync`
+  failed. **Source-breaking:** the property is renamed from `stateChangeAt` to `stateChangedAt`.
+
 ### Changed
 
 - Enum values that a newer Xesar version sends, but this library doesn't recognize yet, no longer
