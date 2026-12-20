@@ -98,6 +98,9 @@ class ConfigRestApiTest :
             val keyPem = readResource("/certificates/paths/mqtt.key")
 
             var mqttConfigurationStatus = 200
+            var installationInfoBody = ""
+            var installationInfoStatus = 200
+            var installationInfoAuthorization: String? = null
 
             fun HttpExchange.respond(status: Int, body: String) {
                 val bytes = body.toByteArray()
@@ -161,11 +164,23 @@ class ConfigRestApiTest :
                                 exchange.respond(200, body.toString())
                             }
                         }
+                        createContext("/api/v1/user/installation-info") { exchange ->
+                            installationInfoAuthorization =
+                                exchange.requestHeaders.getFirst("Authorization")
+                            exchange.respond(
+                                installationInfoStatus,
+                                if (installationInfoStatus == 200) installationInfoBody else "",
+                            )
+                        }
                         start()
                     }
             val baseUrl = "https://127.0.0.1:${server.address.port}/"
 
-            beforeTest { mqttConfigurationStatus = 200 }
+            beforeTest {
+                mqttConfigurationStatus = 200
+                installationInfoStatus = 200
+                installationInfoAuthorization = null
+            }
             afterSpec { server.stop(0) }
 
             fun configure(
@@ -230,6 +245,66 @@ class ConfigRestApiTest :
 
                 shouldThrow<HttpErrorException> { configure(ServerTrust.Insecure) }
                     .httpErrorCode shouldBe 500
+            }
+
+            fun fetchInstallationInfo() =
+                InstallationInfo.fetchFromRestApi(baseUrl, RestApiOptions(ServerTrust.Insecure))
+
+            test("should load the installation information with the Xesar version") {
+                installationInfoBody =
+                    """
+                    {
+                        "name": "Xesar",
+                        "hostIpAddresses": ["192.168.0.1"],
+                        "port": 8080,
+                        "codingStations": [
+                            {"id": "5dc9c6ba-cfe6-4702-832b-a1e5f5133f0b", "name": "Omnikey 4521"}
+                        ],
+                        "xesarVersion": "3.3.100",
+                        "mqttApiVersion": "1.53.0"
+                    }
+                    """
+
+                fetchInstallationInfo() shouldBe
+                    InstallationInfo(
+                        name = "Xesar",
+                        hostIpAddresses = listOf("192.168.0.1"),
+                        port = 8080,
+                        codingStations =
+                            listOf(
+                                InstallationInfo.CodingStation(
+                                    UUID.fromString("5dc9c6ba-cfe6-4702-832b-a1e5f5133f0b"),
+                                    "Omnikey 4521",
+                                ),
+                            ),
+                        xesarVersion = "3.3.100",
+                        mqttApiVersion = "1.53.0",
+                    )
+                installationInfoAuthorization shouldBe null
+            }
+
+            test("should leave the Xesar version null if the installation doesn't return it") {
+                installationInfoBody =
+                    """{"name": "Xesar", "hostIpAddresses": ["192.168.0.1"], "port": 8080}"""
+
+                val installationInfo = fetchInstallationInfo()
+
+                installationInfo.xesarVersion shouldBe null
+                installationInfo.mqttApiVersion shouldBe null
+                installationInfo.name shouldBe "Xesar"
+            }
+
+            test("should accept an explicit null as Xesar version") {
+                installationInfoBody = """{"xesarVersion": null, "mqttApiVersion": null}"""
+
+                fetchInstallationInfo().xesarVersion shouldBe null
+            }
+
+            test("should throw an HttpErrorException if the installation information fails") {
+                installationInfoStatus = 404
+
+                shouldThrow<HttpErrorException> { fetchInstallationInfo() }.httpErrorCode shouldBe
+                    404
             }
         },
     )
