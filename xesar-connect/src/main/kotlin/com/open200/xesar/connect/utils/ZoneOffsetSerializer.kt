@@ -2,23 +2,17 @@ package com.open200.xesar.connect.utils
 
 import java.time.ZoneOffset
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
-import kotlinx.serialization.json.JsonDecoder
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Serializer for ZoneOffset objects.
  *
- * Encodes the offset as its ID, for example `"+01:00"`. The Xesar API documents a ZoneOffset only
- * as an object without properties, so decoding accepts the ID, the total seconds as a number, and
- * an object with `totalSeconds` or `id`.
+ * Xesar serializes its payloads with Jackson and its Java time module, which writes a ZoneOffset as
+ * its ID, for example `"+01:00"` or `"Z"`. The Xesar API documentation only shows it as an object
+ * without properties.
  */
 object ZoneOffsetSerializer : KSerializer<ZoneOffset> {
 
@@ -34,25 +28,10 @@ object ZoneOffsetSerializer : KSerializer<ZoneOffset> {
     override fun serialize(encoder: Encoder, value: ZoneOffset) = encoder.encodeString(value.id)
 
     /**
-     * Deserializes a ZoneOffset from its ID, its total seconds or an object with `totalSeconds` or
-     * `id`.
+     * Deserializes the ID, for example `"+01:00"`, into a ZoneOffset object.
      *
      * @param decoder The decoder used for deserialization.
      * @return The deserialized ZoneOffset object.
      */
-    override fun deserialize(decoder: Decoder): ZoneOffset {
-        if (decoder !is JsonDecoder) {
-            return ZoneOffset.of(decoder.decodeString())
-        }
-        return when (val element = decoder.decodeJsonElement()) {
-            is JsonPrimitive ->
-                if (element.isString) ZoneOffset.of(element.content)
-                else ZoneOffset.ofTotalSeconds(element.int)
-            is JsonObject ->
-                element["totalSeconds"]?.jsonPrimitive?.int?.let(ZoneOffset::ofTotalSeconds)
-                    ?: element["id"]?.jsonPrimitive?.content?.let(ZoneOffset::of)
-                    ?: throw SerializationException("ZoneOffset object without totalSeconds or id")
-            else -> throw SerializationException("Unexpected JSON for a ZoneOffset: $element")
-        }
-    }
+    override fun deserialize(decoder: Decoder): ZoneOffset = ZoneOffset.of(decoder.decodeString())
 }
