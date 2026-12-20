@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Enum values that a newer Xesar version sends, but this library doesn't recognize yet, no longer
+  fail the whole query or event with a `ParsingException`. They are decoded as `UNRECOGNIZED` and
+  a warning is logged. This also covers required fields (e.g. `IdentificationMedium.mediumState`,
+  `AccessProtocolEvent.eventType`), events and lists (e.g. `TimeSerie.days`). Optional query
+  fields that were coerced to `null` before are now `UNRECOGNIZED` as well.
+- **Source-breaking:** all enums received from Xesar got a new `UNRECOGNIZED` entry. Exhaustive
+  `when` expressions over these enums need a branch for `UNRECOGNIZED` or `else`. It's a separate
+  entry from values Xesar sends itself, like `EventType.UNKNOWN`. `UNRECOGNIZED` is encoded as
+  `"UNRECOGNIZED"`, so don't send it in commands.
+
 ## 3.0.1 - 2026-12-18
 
 ### Fixed

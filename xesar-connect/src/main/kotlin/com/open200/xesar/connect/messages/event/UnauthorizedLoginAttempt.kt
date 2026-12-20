@@ -1,5 +1,6 @@
 package com.open200.xesar.connect.messages.event
 
+import com.open200.xesar.connect.utils.FallbackEnumSerializer
 import kotlinx.serialization.Serializable
 
 /**
@@ -15,9 +16,19 @@ data class UnauthorizedLoginAttempt(
     val channel: Channel,
     val ipAddress: String? = null,
 ) : Event {
+    @Serializable(with = Channel.FallbackSerializer::class)
     enum class Channel {
         API,
         WEB,
         MAINTENANCE_COMPONENT,
+        /** A value sent by a newer Xesar version that this library doesn't recognize yet. */
+        UNRECOGNIZED;
+
+        internal object FallbackSerializer :
+            FallbackEnumSerializer<Channel>(
+                "UnauthorizedLoginAttempt.Channel",
+                entries,
+                UNRECOGNIZED,
+            )
     }
 }

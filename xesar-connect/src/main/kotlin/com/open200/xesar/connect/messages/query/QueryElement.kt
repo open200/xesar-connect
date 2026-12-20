@@ -26,8 +26,9 @@ data class QueryElement<out T : QueryResource>(
 val jsonFormat = Json {
     encodeDefaults = true
     ignoreUnknownKeys = true
-    // Unknown enum values of optional properties fall back to their default value instead of
-    // failing, so that values newly added to the Xesar API don't break the whole query.
+    // Invalid values of optional properties (e.g. null for a non-null property with a default)
+    // fall back to the default instead of failing. Unknown enum values are handled by the enums'
+    // FallbackEnumSerializer and become UNRECOGNIZED.
     coerceInputValues = true
 }
 

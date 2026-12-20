@@ -1,5 +1,6 @@
 package com.open200.xesar.connect.messages.query
 
+import com.open200.xesar.connect.utils.FallbackEnumSerializer
 import com.open200.xesar.connect.utils.OffsetDateTimeSerializer
 import com.open200.xesar.connect.utils.UUIDSerializer
 import java.time.OffsetDateTime
@@ -91,16 +92,36 @@ data class IdentificationMediumAccessData(
         val name: String,
     )
 
+    @Serializable(with = MediumType.FallbackSerializer::class)
     enum class MediumType {
         SMARTPHONE,
         PASSIVE,
+        /** A value sent by a newer Xesar version that this library doesn't recognize yet. */
+        UNRECOGNIZED;
+
+        internal object FallbackSerializer :
+            FallbackEnumSerializer<MediumType>(
+                "IdentificationMediumAccessData.MediumType",
+                entries,
+                UNRECOGNIZED,
+            )
     }
 
+    @Serializable(with = State.FallbackSerializer::class)
     enum class State {
         UPDATE_PENDING,
         UPDATE_COMPLETE,
         REVOKE_PENDING,
         REVOKE_COMPLETE,
         LOCKED,
+        /** A value sent by a newer Xesar version that this library doesn't recognize yet. */
+        UNRECOGNIZED;
+
+        internal object FallbackSerializer :
+            FallbackEnumSerializer<State>(
+                "IdentificationMediumAccessData.State",
+                entries,
+                UNRECOGNIZED,
+            )
     }
 }

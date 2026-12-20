@@ -1,9 +1,10 @@
 package com.open200.xesar.connect.messages.query
 
+import com.open200.xesar.connect.utils.FallbackEnumSerializer
 import kotlinx.serialization.Serializable
 
 /** Represents the type of event. */
-@Serializable
+@Serializable(with = EventType.FallbackSerializer::class)
 enum class EventType(val eventNumber: Int, val groupOfEvent: GroupOfEvent) {
     NORMAL_OPENING(0x0001, GroupOfEvent.MediumEvents),
     EMERGENCY_OPENING(0x0002, GroupOfEvent.MediumEvents),
@@ -69,4 +70,12 @@ enum class EventType(val eventNumber: Int, val groupOfEvent: GroupOfEvent) {
     UNEXPECTED_ABC_LOG_RESP(0x0C05, GroupOfEvent.MaintenanceComponent),
     IO_INPUT_CHANGED(0x0601, GroupOfEvent.MaintenanceComponent),
     UNKNOWN(0xFFFF, GroupOfEvent.NoGroup),
+    /**
+     * An event type sent by a newer Xesar version that this library doesn't recognize yet. The
+     * actual number is in [AccessProtocolEvent.eventNumber].
+     */
+    UNRECOGNIZED(-1, GroupOfEvent.UNRECOGNIZED);
+
+    internal object FallbackSerializer :
+        FallbackEnumSerializer<EventType>("EventType", entries, UNRECOGNIZED)
 }

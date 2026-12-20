@@ -19,7 +19,7 @@ class SetMobileServiceModeTest :
                 runTest {
                     val harness = MockedXesarConnect(this)
                     harness.respondTo(Topics.Command.SET_MOBILE_SERVICE_MODE) {
-                        // Enums are serialized using @SerialName -> "xms"
+                        // Enums are serialized with their name in the API -> "self-service"
 
                         val apiEvent =
                             ApiEvent(

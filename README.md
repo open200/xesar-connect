@@ -30,6 +30,9 @@ Xesar-Connect is compatible with EVVA's Xesar version 3.3 with Mqtt API version 
 Xesar-Connect requires Java 17 and Kotlin 2.3 or newer and logs via the SLF4J API, so add an SLF4J implementation
 like `logback-classic` to see its log output.
 
+Xesar adds enum values in minor releases. Values this library doesn't recognize yet are decoded as `UNRECOGNIZED`
+(with a warning in the log) instead of failing the whole message, so handle `UNRECOGNIZED` in your `when` expressions.
+
 ## Usage
 
 Integrating Xesar-Connect into your Kotlin project is straightforward. Here's a basic example to help you get started:
