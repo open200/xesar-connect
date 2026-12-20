@@ -1,6 +1,7 @@
 package com.open200.xesar.connect.messages.event
 
 import com.open200.xesar.connect.messages.DisengagePeriod
+import com.open200.xesar.connect.messages.EntityMetadata
 import com.open200.xesar.connect.messages.command.AuthorizationData
 import com.open200.xesar.connect.utils.LocalDateTimeSerializer
 import com.open200.xesar.connect.utils.UUIDSerializer
@@ -32,6 +33,7 @@ import kotlinx.serialization.Serializable
  * @param personId The unique identifier of the person associated with the smartphone media
  *   (optional).
  * @param issuedAt The timestamp when the smartphone media was issued.
+ * @param entityMetadata The values of the custom data fields for the smartphone media (optional).
  */
 @Serializable
 data class SmartphoneAddedToInstallation(
@@ -52,4 +54,5 @@ data class SmartphoneAddedToInstallation(
     val validityDuration: Short? = null,
     @Serializable(with = UUIDSerializer::class) val personId: UUID? = null,
     @Serializable(with = LocalDateTimeSerializer::class) val issuedAt: LocalDateTime? = null,
+    val entityMetadata: List<EntityMetadata>? = null,
 ) : Event

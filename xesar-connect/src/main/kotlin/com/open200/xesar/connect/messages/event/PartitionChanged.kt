@@ -29,6 +29,7 @@ import kotlinx.serialization.Serializable
  * @param maximumEntityMetadataDefinitions The maximum allowed custom data fields per entity type.
  * @param mobileServiceMode The Mobile Service mode. Used to describe the application's method of
  *   communication with Smartphones.
+ * @param passwordPolicy The password policy for the users of this partition (optional).
  */
 @Serializable
 data class PartitionChanged(
@@ -48,7 +49,37 @@ data class PartitionChanged(
     val entityMetadataDefinitions: EntityMetadataDefinitions? = null,
     val maximumEntityMetadataDefinitions: Short? = null,
     val mobileServiceMode: MobileServiceMode? = null,
+    val passwordPolicy: PasswordPolicy? = null,
 ) : Event {
+
+    /**
+     * Represents the password policy for the users of a partition.
+     *
+     * @param enabled Whether the password policy is enforced (optional).
+     * @param minLength The minimum length of a password, between 6 and 254 (optional).
+     * @param digits The rule for digits (optional).
+     * @param lowercase The rule for lowercase letters (optional).
+     * @param uppercase The rule for uppercase letters (optional).
+     * @param symbols The rule for symbols (optional).
+     */
+    @Serializable
+    data class PasswordPolicy(
+        val enabled: Boolean? = null,
+        val minLength: Int? = null,
+        val digits: CharacterRule? = null,
+        val lowercase: CharacterRule? = null,
+        val uppercase: CharacterRule? = null,
+        val symbols: CharacterRule? = null,
+    )
+
+    /**
+     * Represents a rule of the [PasswordPolicy] for one kind of character.
+     *
+     * @param required Whether a password must contain this kind of character (optional).
+     * @param minCount How many characters of this kind a password must contain, between 1 and 5
+     *   (optional).
+     */
+    @Serializable data class CharacterRule(val required: Boolean? = null, val minCount: Int? = null)
 
     /**
      * Represents the container for all entity types and their respective defined custom data
