@@ -20,9 +20,8 @@ class InstallationPointCreatedSerializationTest :
                         "\"dstTransitions\":{\"dstTransitions\":[" +
                         "{\"epochSecond\":1774746000,\"offsetBefore\":\"+01:00\"," +
                         "\"offsetAfter\":\"+02:00\",\"transition\":\"2026-03-29T02:00:00\"}," +
-                        "{\"epochSecond\":1792890000,\"offsetBefore\":{\"totalSeconds\":7200}," +
-                        "\"offsetAfter\":{\"totalSeconds\":3600}," +
-                        "\"transition\":\"2026-10-25T03:00:00\"}]}}}"
+                        "{\"epochSecond\":1792890000,\"offsetBefore\":\"+02:00\"," +
+                        "\"offsetAfter\":\"+01:00\",\"transition\":\"2026-10-25T03:00:00\"}]}}}"
 
                 val expected =
                     InstallationPointCreated.DstTransitions(
@@ -43,6 +42,25 @@ class InstallationPointCreatedSerializationTest :
                     )
 
                 decodeEvent<InstallationPointCreated>(text).event.dstTransitions shouldBe expected
+            }
+
+            test("deserialize InstallationPointCreated with nextDstTransition") {
+                val text =
+                    "{\"commandId\":\"$commandId\",\"event\":{\"id\":\"$id\"," +
+                        "\"nextDstTransition\":{\"transition\":\"2026-03-29T02:00:00\"," +
+                        "\"offsetBefore\":\"+01:00\",\"offsetAfter\":\"+02:00\"}," +
+                        "\"afterNextDstTransition\":null}}"
+
+                val event = decodeEvent<InstallationPointCreated>(text).event
+
+                @Suppress("DEPRECATION")
+                event.nextDstTransition shouldBe
+                    InstallationPointCreated.DstTransition(
+                        offsetBefore = ZoneOffset.ofHours(1),
+                        offsetAfter = ZoneOffset.ofHours(2),
+                        transition = LocalDateTime.of(2026, 3, 29, 2, 0),
+                    )
+                @Suppress("DEPRECATION") event.afterNextDstTransition.shouldBeNull()
             }
 
             test("deserialize InstallationPointCreated without dstTransitions") {

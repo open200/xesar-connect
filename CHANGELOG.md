@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- `InstallationPointCreated.nextDstTransition` and `afterNextDstTransition` were decoded as JSON
+  strings, but the API documents them as objects, so decoding the whole event failed whenever one
+  of them was set. **Source-breaking:** both fields are now `DstTransition?`, like the entries of
+  `dstTransitions`. Both fields are deprecated, use `dstTransitions` instead.
 - `SmartphoneLocked` didn't match the payload Xesar sends. It required `aggregateId`,
   `mediumIdentifier` and `hasMasterKeyAccess`, so the event couldn't be decoded.
   **Source-breaking:** the event now only has `mediumId`, as in the API. `aggregateId`,
