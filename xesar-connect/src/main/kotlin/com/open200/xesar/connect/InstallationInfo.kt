@@ -15,9 +15,8 @@ import kotlinx.serialization.Serializable
  * @property hostIpAddresses The IP addresses of the Xesar host.
  * @property port The port of the Xesar server.
  * @property codingStations The coding stations of the installation.
- * @property xesarVersion The version of Xesar, e.g. `3.3.100`. Older Xesar versions (3.3 or older)
- *   don't return it, so it's `null` then. A missing value only means that the version is unknown,
- *   don't derive a specific version from it.
+ * @property xesarVersion The version of Xesar, e.g. `3.3.100`, or `null` if the installation
+ *   doesn't return it.
  * @property mqttApiVersion The version of the Xesar MQTT API, e.g. `1.53.0`, or `null` if the
  *   installation doesn't return it.
  */
@@ -48,9 +47,6 @@ data class InstallationInfo(
          * Requests the information about the installation from the Xesar REST API endpoint
          * `/api/v1/user/installation-info`. The endpoint doesn't need a login, so no credentials
          * are required.
-         *
-         * Use [InstallationInfo.xesarVersion] to check which Xesar version is running. It's `null`
-         * for Xesar 3.3 or older, which doesn't return the version.
          *
          * This function blocks while it waits for the HTTP response. In a coroutine, call it with
          * `withContext(Dispatchers.IO)`.

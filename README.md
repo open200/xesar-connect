@@ -131,12 +131,11 @@ the server itself. When the certificate of the Xesar server is renewed, its fing
 `InstallationInfo.fetchFromRestApi` loads the information about the installation from the Xesar
 REST API (`/api/v1/user/installation-info`), e.g. the Xesar and MQTT API version. The endpoint
 doesn't need a login, so no credentials are required. It takes the same `RestApiOptions` and blocks
-as well. Xesar 3.3 and older don't return `xesarVersion`, so it's `null` then: treat the version as
-unknown, it doesn't stand for a specific version.
+as well. `xesarVersion` and `mqttApiVersion` are `null` if the installation doesn't return them.
 
 ```kotlin
 val installationInfo = InstallationInfo.fetchFromRestApi("https://xesar.example.com:8443")
-val xesarVersion = installationInfo.xesarVersion ?: "unknown (Xesar 3.3 or older)"
+val xesarVersion: String? = installationInfo.xesarVersion
 ```
 
 Besides `ServerTrust.Fingerprint`, a Xesar CA (`ServerTrust.Ca`) or no verification at all
