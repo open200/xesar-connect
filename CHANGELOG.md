@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- `EvvaComponentRemoved` read the field `lockedMediaWithAccessId`, but Xesar sends
+  `lockedMediaWithAccess`, so the list was always empty. **Source-breaking:** the property is
+  renamed from `lockedMediaWithAccessId` to `lockedMediaWithAccess`.
 - `EvvaComponentRemovalPrepared` expected the field `stateChangeAt`, but Xesar sends
   `stateChangedAt`, so the event couldn't be decoded and `prepareRemovalOfEvvaComponentAsync`
   failed. **Source-breaking:** the property is renamed from `stateChangeAt` to `stateChangedAt`.
