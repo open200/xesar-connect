@@ -4,6 +4,12 @@
 
 ### Fixed
 
+- `MediumRevoked` didn't match the payload Xesar sends. It required `aggregateId`,
+  `mediumIdentifier` and `hasMasterKeyAccess`, so the event couldn't be decoded and
+  `revokeSmartphoneAsync` failed. **Source-breaking:** the event now has the fields of the API:
+  `id` (instead of `aggregateId`), `authorizationProfileId`, `individualAuthorizations` and the
+  new `sagaId`. `installationPoints`, `mediumIdentifier`, `validityEnd`, `zones` and
+  `hasMasterKeyAccess` are removed.
 - `EvvaComponentRemoved` read the field `lockedMediaWithAccessId`, but Xesar sends
   `lockedMediaWithAccess`, so the list was always empty. **Source-breaking:** the property is
   renamed from `lockedMediaWithAccessId` to `lockedMediaWithAccess`.
