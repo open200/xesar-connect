@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Fixed
+
+- `MediumRevoked` didn't match the payload Xesar sends. It required `aggregateId`,
+  `mediumIdentifier` and `hasMasterKeyAccess`, so the event couldn't be decoded and
+  `revokeSmartphoneAsync` failed. **Source-breaking:** the event now has the fields of the API:
+  `id` (instead of `aggregateId`), `authorizationProfileId`, `individualAuthorizations` and the
+  new `sagaId`. `installationPoints`, `mediumIdentifier`, `validityEnd`, `zones` and
+  `hasMasterKeyAccess` are removed.
+
 ### Changed
 
 - Enum values that a newer Xesar version sends, but this library doesn't recognize yet, no longer
