@@ -2,6 +2,7 @@ package com.open200.xesar.connect.messages.command
 
 import com.open200.xesar.connect.Token
 import com.open200.xesar.connect.messages.ComponentType
+import com.open200.xesar.connect.messages.EntityMetadata
 import com.open200.xesar.connect.utils.UUIDSerializer
 import java.util.*
 import kotlinx.serialization.Serializable
@@ -27,11 +28,22 @@ data class CreateInstallationPointMapi(
     override val commandId: @Serializable(with = UUIDSerializer::class) UUID,
     val token: Token,
 ) : Command {
+    /**
+     * Represents the properties of an installation point.
+     *
+     * @param name The name of the installation point.
+     * @param description The description of the installation point (optional).
+     * @param installationId The installation id of the installation point.
+     * @param installationType The installation type of the installation point (optional).
+     * @param entityMetadata The values of the custom data fields for the installation point
+     *   (optional).
+     */
     @Serializable
     data class Properties(
         val name: String,
         val description: String? = null,
         val installationId: String,
         val installationType: String? = null,
+        val entityMetadata: List<EntityMetadata>? = null,
     )
 }

@@ -3,6 +3,7 @@ package com.open200.xesar.connect.extension
 import com.open200.xesar.connect.Topics
 import com.open200.xesar.connect.XesarConnect
 import com.open200.xesar.connect.messages.DisengagePeriod
+import com.open200.xesar.connect.messages.EntityMetadata
 import com.open200.xesar.connect.messages.SetPhoneNumberOnSmartphoneResult
 import com.open200.xesar.connect.messages.SingleEventResult
 import com.open200.xesar.connect.messages.command.*
@@ -90,6 +91,7 @@ suspend fun XesarConnect.setPhoneNumberOnSmartphoneAsync(
  * @param personId The unique identifier of the person associated with the smartphone media
  *   (optional).
  * @param id The unique identifier of the smartphone media.
+ * @param entityMetadata The values of the custom data fields for the smartphone media (optional).
  * @param requestConfig The request configuration (optional).
  */
 suspend fun XesarConnect.addSmartphoneToInstallationAsync(
@@ -105,6 +107,7 @@ suspend fun XesarConnect.addSmartphoneToInstallationAsync(
     validityDuration: Short? = null,
     personId: UUID? = null,
     id: UUID,
+    entityMetadata: List<EntityMetadata>? = null,
     requestConfig: XesarConnect.RequestConfig = buildRequestConfig(),
 ): SingleEventResult<SmartphoneAddedToInstallation> {
     return sendCommandAsync<AddSmartphoneToInstallationMapi, SmartphoneAddedToInstallation>(
@@ -126,6 +129,7 @@ suspend fun XesarConnect.addSmartphoneToInstallationAsync(
             personId,
             id,
             token,
+            entityMetadata,
         ),
         requestConfig,
     )

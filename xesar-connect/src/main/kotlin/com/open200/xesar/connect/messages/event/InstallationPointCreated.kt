@@ -41,6 +41,7 @@ import kotlinx.serialization.Serializable
  * @param calendarData The calendar data of the installation point.
  * @param openDoor The open door flag of the installation point.
  * @param dstTransitions The next 14 DST transitions of the installation point (optional).
+ * @param entityMetadata The values of the custom data fields for the installation point (optional).
  */
 @Serializable
 data class InstallationPointCreated(
@@ -71,6 +72,7 @@ data class InstallationPointCreated(
     val calendarData: CalendarData? = null,
     val openDoor: Boolean? = null,
     val dstTransitions: DstTransitions? = null,
+    val entityMetadata: List<EntityMetadata>? = null,
 ) : Event {
 
     /**

@@ -1,6 +1,7 @@
 package com.open200.xesar.connect.messages.command
 
 import com.open200.xesar.connect.messages.DisengagePeriod
+import com.open200.xesar.connect.messages.EntityMetadata
 import com.open200.xesar.connect.utils.LocalDateTimeSerializer
 import com.open200.xesar.connect.utils.UUIDSerializer
 import java.time.LocalDateTime
@@ -28,6 +29,7 @@ import kotlinx.serialization.Serializable
  *   (optional).
  * @param id The unique identifier of the smartphone media.
  * @param token The token of the command.
+ * @param entityMetadata The values of the custom data fields for the smartphone media (optional).
  */
 @Serializable
 data class AddSmartphoneToInstallationMapi(
@@ -45,4 +47,5 @@ data class AddSmartphoneToInstallationMapi(
     @Serializable(with = UUIDSerializer::class) val personId: UUID? = null,
     @Serializable(with = UUIDSerializer::class) val id: UUID,
     val token: String,
+    val entityMetadata: List<EntityMetadata>? = null,
 ) : Command
