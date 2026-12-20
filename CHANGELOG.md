@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- `CreateInstallationPointMapi` had no top-level `properties`, which Xesar requires, so
+  `createInstallationPointAsync` couldn't set the name or installation ID of the installation
+  point. The command got `properties`, and `createInstallationPointAsync` got an overload with a
+  `properties` parameter. The overload without it is deprecated and sends `"properties":null`.
 - `InstallationPointCreated.nextDstTransition` and `afterNextDstTransition` were decoded as JSON
   strings, but the API documents them as objects, so decoding the whole event failed whenever one
   of them was set. **Source-breaking:** both fields are now `DstTransition?`, like the entries of
