@@ -13,8 +13,8 @@ It provides bidirectional communication for:
 - **Queries** (fetching data from the Xesar system)
 
 **Compatibility**
-- Tested with **EVVA Xesar 3.1**
-- Tested with **MQTT API 1.2.1**
+- Targets **EVVA Xesar 3.3**
+- Targets **MQTT API 1.54.0** (keep in sync with the compatibility section in the README)
 
 **Official API documentation**
 - EVVA Xesar MQTT API (AsyncAPI): https://integrations.api.xesar.evva.com

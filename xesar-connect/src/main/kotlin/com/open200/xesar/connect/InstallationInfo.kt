@@ -48,8 +48,8 @@ data class InstallationInfo(
          * `/api/v1/user/installation-info`. The endpoint doesn't need a login, so no credentials
          * are required.
          *
-         * This function blocks while it waits for the HTTP response. In a coroutine, call it with
-         * `withContext(Dispatchers.IO)`.
+         * This function blocks while it waits for the HTTP response. In a coroutine, use
+         * [fetchFromRestApiSuspending] instead.
          *
          * @param baseUrl The base URL of the Xesar server, e.g. `https://xesar.example.com:8443`.
          * @param restApiOptions The options for the REST request, e.g. how the certificate of the
@@ -64,5 +64,25 @@ data class InstallationInfo(
             baseUrl: String,
             restApiOptions: RestApiOptions = RestApiOptions(),
         ): InstallationInfo = XesarRestClient(baseUrl, restApiOptions).fetchInstallationInfo()
+
+        /**
+         * Suspending variant of [fetchFromRestApi]: it requests the information about the
+         * installation without blocking a thread while it waits for the HTTP response. If the
+         * coroutine is cancelled, the running request is aborted.
+         *
+         * @param baseUrl The base URL of the Xesar server, e.g. `https://xesar.example.com:8443`.
+         * @param restApiOptions The options for the REST request, e.g. how the certificate of the
+         *   Xesar server is verified (optional).
+         * @return The information about the installation.
+         * @throws HttpErrorException if the request fails with an HTTP error status.
+         * @throws ConnectionFailedException if the server can't be reached, e.g. because its
+         *   certificate isn't trusted.
+         * @throws ParsingException if the response can't be decoded.
+         */
+        suspend fun fetchFromRestApiSuspending(
+            baseUrl: String,
+            restApiOptions: RestApiOptions = RestApiOptions(),
+        ): InstallationInfo =
+            XesarRestClient(baseUrl, restApiOptions).fetchInstallationInfoSuspending()
     }
 }

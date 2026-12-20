@@ -1,5 +1,6 @@
 package com.open200.xesar.connect.messages.command
 
+import com.open200.xesar.connect.messages.EntityMetadata
 import com.open200.xesar.connect.utils.UUIDSerializer
 import java.util.*
 import kotlinx.serialization.Serializable
@@ -12,6 +13,8 @@ import kotlinx.serialization.Serializable
  * @param description The description of the authorization profile.
  * @param id The authorization profile id.
  * @param token The token of the command.
+ * @param entityMetadata The values of the custom data fields for the authorization profile
+ *   (optional).
  */
 @Serializable
 data class CreateAuthorizationProfileMapi(
@@ -20,4 +23,5 @@ data class CreateAuthorizationProfileMapi(
     val description: String? = null,
     @Serializable(with = UUIDSerializer::class) val id: UUID,
     val token: String,
+    val entityMetadata: List<EntityMetadata>? = null,
 ) : Command

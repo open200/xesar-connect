@@ -1,5 +1,6 @@
 package com.open200.xesar.connect.messages.event
 
+import com.open200.xesar.connect.messages.EntityMetadata
 import com.open200.xesar.connect.utils.UUIDSerializer
 import java.util.*
 import kotlinx.serialization.Serializable
@@ -12,6 +13,7 @@ import kotlinx.serialization.Serializable
  * @param name The name of the zone.
  * @param description The description of the zone.
  * @param id The id of the zone.
+ * @param entityMetadata The values of the custom data fields for the zone (optional).
  */
 @Serializable
 data class ZoneCreated(
@@ -20,4 +22,5 @@ data class ZoneCreated(
     val name: String,
     val description: String? = null,
     @Serializable(with = UUIDSerializer::class) val id: UUID,
+    val entityMetadata: List<EntityMetadata>? = null,
 ) : Event

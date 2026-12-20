@@ -1,5 +1,6 @@
 package com.open200.xesar.connect.messages.command
 
+import com.open200.xesar.connect.messages.EntityMetadata
 import com.open200.xesar.connect.utils.UUIDSerializer
 import java.util.*
 import kotlinx.serialization.Serializable
@@ -13,6 +14,7 @@ import kotlinx.serialization.Serializable
  * @param description The description of the zone.
  * @param id The zone id.
  * @param token The token of the command.
+ * @param entityMetadata The values of the custom data fields for the zone (optional).
  */
 @Serializable
 data class CreateZoneMapi(
@@ -22,4 +24,5 @@ data class CreateZoneMapi(
     val description: String? = null,
     @Serializable(with = UUIDSerializer::class) val id: UUID,
     val token: String,
+    val entityMetadata: List<EntityMetadata>? = null,
 ) : Command
