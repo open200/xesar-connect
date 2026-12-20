@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- `EvvaComponentRemovalPrepared` expected the field `stateChangeAt`, but Xesar sends
+  `stateChangedAt`, so the event couldn't be decoded and `prepareRemovalOfEvvaComponentAsync`
+  failed. **Source-breaking:** the property is renamed from `stateChangeAt` to `stateChangedAt`.
 - `UnassignPersonFromMediumMapi` sent the medium as `mediumId`, but Xesar expects `id`, so
   `unassignPersonFromMediumAsync` didn't work. **Source-breaking:** the property is renamed from
   `mediumId` to `id`, like in the other medium commands. The signature of
