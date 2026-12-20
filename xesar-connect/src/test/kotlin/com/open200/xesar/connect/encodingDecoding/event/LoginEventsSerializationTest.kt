@@ -58,5 +58,22 @@ class LoginEventsSerializationTest :
                     .channel
                     .shouldBeEqual(UnauthorizedLoginAttempt.Channel.UNRECOGNIZED)
             }
+
+            test("deserialize UnauthorizedLoginAttempt with WEB_2FA channel") {
+                val text =
+                    "{\"event\":{\"username\":\"fordprefect\",\"channel\":\"WEB_2FA\",\"ipAddress\":\"10.0.0.1\"}}"
+
+                decodeEvent<UnauthorizedLoginAttempt>(text)
+                    .shouldBeEqual(
+                        ApiEvent(
+                            event =
+                                UnauthorizedLoginAttempt(
+                                    "fordprefect",
+                                    UnauthorizedLoginAttempt.Channel.WEB_2FA,
+                                    "10.0.0.1",
+                                ),
+                        ),
+                    )
+            }
         },
     )
