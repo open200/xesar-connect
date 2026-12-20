@@ -409,6 +409,7 @@ suspend fun XesarConnect.setPersonalReferenceDurationForInstallationPointAsync(
  *
  * @param componentType The type of component installed in the installation point.
  * @param installationPointId The id of the installation point.
+ * @param properties The properties of the installation point, like its name and installation id.
  * @param linkedInstallationPoints A map consisting of the installation-point id as the key and the
  *   properties as values. Use this if the installation point has more than one evva component (e.g.
  *   the Evva component type 'WallReader2x').
@@ -417,8 +418,55 @@ suspend fun XesarConnect.setPersonalReferenceDurationForInstallationPointAsync(
 suspend fun XesarConnect.createInstallationPointAsync(
     componentType: ComponentType,
     installationPointId: UUID,
+    properties: CreateInstallationPointMapi.Properties,
     linkedInstallationPoints: Map<UUID, CreateInstallationPointMapi.Properties> = emptyMap(),
     requestConfig: XesarConnect.RequestConfig = buildRequestConfig(),
+): CreateInstallationPointResult =
+    sendCreateInstallationPoint(
+        componentType,
+        installationPointId,
+        properties,
+        linkedInstallationPoints,
+        requestConfig,
+    )
+
+/**
+ * Creates an installation point asynchronously, without its own properties.
+ *
+ * @param componentType The type of component installed in the installation point.
+ * @param installationPointId The id of the installation point.
+ * @param linkedInstallationPoints A map consisting of the installation-point id as the key and the
+ *   properties as values. Use this if the installation point has more than one evva component (e.g.
+ *   the Evva component type 'WallReader2x').
+ * @param requestConfig The request configuration (optional).
+ */
+@Deprecated(
+    "Xesar requires the properties of the installation point. Use the overload with properties.",
+    ReplaceWith(
+        "createInstallationPointAsync(componentType, installationPointId, properties, " +
+            "linkedInstallationPoints, requestConfig)",
+    ),
+)
+suspend fun XesarConnect.createInstallationPointAsync(
+    componentType: ComponentType,
+    installationPointId: UUID,
+    linkedInstallationPoints: Map<UUID, CreateInstallationPointMapi.Properties> = emptyMap(),
+    requestConfig: XesarConnect.RequestConfig = buildRequestConfig(),
+): CreateInstallationPointResult =
+    sendCreateInstallationPoint(
+        componentType,
+        installationPointId,
+        null,
+        linkedInstallationPoints,
+        requestConfig,
+    )
+
+private suspend fun XesarConnect.sendCreateInstallationPoint(
+    componentType: ComponentType,
+    installationPointId: UUID,
+    properties: CreateInstallationPointMapi.Properties?,
+    linkedInstallationPoints: Map<UUID, CreateInstallationPointMapi.Properties>,
+    requestConfig: XesarConnect.RequestConfig,
 ): CreateInstallationPointResult {
     val commandId = config.uuidGenerator.generateId()
     val createInstallationPointResult =
@@ -434,6 +482,7 @@ suspend fun XesarConnect.createInstallationPointAsync(
                 linkedInstallationPoints,
                 commandId,
                 token,
+                properties,
             ),
             requestConfig,
         )

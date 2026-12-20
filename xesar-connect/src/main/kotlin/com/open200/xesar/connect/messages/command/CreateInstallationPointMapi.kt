@@ -17,6 +17,8 @@ import kotlinx.serialization.Serializable
  *   example the Evva component type 'WallReader2x'.
  * @param commandId The id of the command.
  * @param token The token of the command.
+ * @param properties The properties of the installation point. Required by Xesar; `null` is only
+ *   allowed for backwards compatibility.
  */
 @Serializable
 data class CreateInstallationPointMapi(
@@ -27,6 +29,7 @@ data class CreateInstallationPointMapi(
         emptyMap(),
     override val commandId: @Serializable(with = UUIDSerializer::class) UUID,
     val token: Token,
+    val properties: Properties? = null,
 ) : Command {
     /**
      * Represents the properties of an installation point.

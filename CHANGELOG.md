@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- `CreateInstallationPointMapi` had no top-level `properties`, which Xesar requires, so
+  `createInstallationPointAsync` couldn't set the name or installation ID of the installation
+  point. The command got `properties`, and `createInstallationPointAsync` got an overload with a
+  `properties` parameter. The overload without it is deprecated and sends `"properties":null`.
 - `SmartphoneLocked` didn't match the payload Xesar sends. It required `aggregateId`,
   `mediumIdentifier` and `hasMasterKeyAccess`, so the event couldn't be decoded.
   **Source-breaking:** the event now only has `mediumId`, as in the API. `aggregateId`,
