@@ -75,6 +75,9 @@ suspend fun XesarConnect.setPhoneNumberOnSmartphoneAsync(
  * passive identification mediums. All other commands related to identification mediums can be used
  * for modifying both smartphone identification mediums and other types of identification mediums.
  *
+ * Requires the permission `AddSmartphone` (since MQTT API 1.52.0, before that
+ * `AddIdentificationMedium`).
+ *
  * @param accessBeginAt The timestamp when access begins for the smartphone media (optional).
  * @param partitionId The identifier of the partition associated with the smartphone media
  *   (optional).

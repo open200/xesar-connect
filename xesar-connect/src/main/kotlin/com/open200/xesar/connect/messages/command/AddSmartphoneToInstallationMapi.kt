@@ -11,6 +11,9 @@ import kotlinx.serialization.Serializable
 /**
  * Adds a smartphone media to an installation.
  *
+ * Requires the permission `AddSmartphone` (since MQTT API 1.52.0, before that
+ * `AddIdentificationMedium`).
+ *
  * @param commandId The unique identifier of the command.
  * @param accessBeginAt The timestamp when access begins for the smartphone media (optional).
  * @param partitionId The identifier of the partition associated with the smartphone media
